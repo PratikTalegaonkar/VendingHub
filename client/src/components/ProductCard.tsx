@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
-import { Check } from "lucide-react";
 import { type Product } from "@shared/schema";
+import StockIndicator from "./StockIndicator";
 
 interface ProductCardProps {
   product: Product;
@@ -26,10 +26,7 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
       </p>
       <div className="flex items-center justify-between">
         <span className="text-lg font-bold text-primary">${parseFloat(product.price).toFixed(2)}</span>
-        <span className="text-xs bg-green-500 text-white px-2 py-1 rounded-full flex items-center">
-          <Check size={12} className="mr-1" />
-          {product.stock} left
-        </span>
+        <StockIndicator product={product} />
       </div>
     </motion.div>
   );

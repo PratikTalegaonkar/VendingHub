@@ -2,16 +2,26 @@ import { motion } from "framer-motion";
 import { ArrowLeft, CreditCard, Smartphone, QrCode, Banknote } from "lucide-react";
 import { type CartItem, type PaymentMethod } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import RazorpayPayment from "./RazorpayPayment";
 
 interface PaymentScreenProps {
   cart: CartItem[];
   totalAmount: number;
   onBack: () => void;
   onSelectPayment: (method: PaymentMethod) => void;
+  onPaymentSuccess?: (transactionId: string) => void;
+  onPaymentError?: (error: string) => void;
 }
 
-export default function PaymentScreen({ cart, totalAmount, onBack, onSelectPayment }: PaymentScreenProps) {
+export default function PaymentScreen({ cart, totalAmount, onBack, onSelectPayment, onPaymentSuccess, onPaymentError }: PaymentScreenProps) {
   const paymentMethods = [
+    {
+      id: 'razorpay' as PaymentMethod,
+      name: 'Razorpay Payment',
+      description: 'Secure online payment',
+      icon: CreditCard,
+      component: RazorpayPayment,
+    },
     {
       id: 'card' as PaymentMethod,
       name: 'Credit/Debit Card',
@@ -62,6 +72,23 @@ export default function PaymentScreen({ cart, totalAmount, onBack, onSelectPayme
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
         {paymentMethods.map((method) => {
           const IconComponent = method.icon;
+          
+          // Special handling for Razorpay
+          if (method.id === 'razorpay' && method.component) {
+            const RazorpayComponent = method.component;
+            return (
+              <div key={method.id} className="md:col-span-2">
+                <RazorpayComponent
+                  cartItems={cart}
+                  totalAmount={totalAmount}
+                  onSuccess={onPaymentSuccess || (() => {})}
+                  onError={onPaymentError || (() => {})}
+                  onCancel={onBack}
+                />
+              </div>
+            );
+          }
+          
           return (
             <motion.div
               key={method.id}

@@ -11,6 +11,7 @@ import PaymentScreen from "../components/PaymentScreen";
 import ProcessingScreen from "../components/ProcessingScreen";
 import SuccessScreen from "../components/SuccessScreen";
 import ReceiptScreen from "../components/ReceiptScreen";
+import InventoryStatus from "../components/InventoryStatus";
 import { Button } from "@/components/ui/button";
 
 export default function Home() {
@@ -140,6 +141,8 @@ export default function Home() {
                 <h2 className="text-2xl font-bold mb-2 text-foreground">Select Your Products</h2>
                 <p className="text-muted-foreground">Touch a product to add it to your order</p>
               </div>
+              
+              <InventoryStatus />
 
               {isLoading ? (
                 <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
@@ -186,7 +189,19 @@ export default function Home() {
               onBack={() => setCurrentScreen('products')}
               onSelectPayment={(method: string) => {
                 setPaymentMethod(method);
+                if (method === 'razorpay') {
+                  // Razorpay will handle the payment flow internally
+                  return;
+                }
                 setCurrentScreen('processing');
+              }}
+              onPaymentSuccess={(txnId) => {
+                setTransactionId(txnId);
+                setCurrentScreen('success');
+              }}
+              onPaymentError={(error) => {
+                console.error('Payment error:', error);
+                setCurrentScreen('payment');
               }}
             />
           )}

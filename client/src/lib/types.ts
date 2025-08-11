@@ -31,6 +31,6 @@ export interface TransactionResponse {
   }>;
 }
 
-export type PaymentMethod = 'card' | 'mobile' | 'qr' | 'cash';
+export type PaymentMethod = 'card' | 'mobile' | 'qr' | 'cash' | 'razorpay';
 
 export type AppScreen = 'welcome' | 'products' | 'payment' | 'processing' | 'success' | 'receipt';

@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertTransactionSchema, insertTransactionItemSchema } from "@shared/schema";
+import { razorpayService } from "./razorpay";
 import { z } from "zod";
 
 const createTransactionRequestSchema = z.object({
@@ -120,12 +121,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get transaction items to update stock
       const transactionItems = await storage.getTransactionItems(transaction.id);
       
-      // Update product stock
+      // Update product stock using inventory management
       for (const item of transactionItems) {
-        const product = await storage.getProduct(item.productId);
-        if (product) {
-          await storage.updateProductStock(item.productId, product.stock - item.quantity);
-        }
+        await storage.updateStock(item.productId, item.quantity, 'sale', transaction.id);
       }
 
       // Update transaction status
@@ -141,6 +139,169 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       res.status(500).json({ message: "Failed to complete transaction" });
+    }
+  });
+
+  // Inventory Management Routes
+  
+  // Get low stock products
+  app.get("/api/inventory/low-stock", async (req, res) => {
+    try {
+      const lowStockProducts = await storage.getLowStockProducts();
+      res.json(lowStockProducts);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch low stock products" });
+    }
+  });
+
+  // Get inventory logs
+  app.get("/api/inventory/logs", async (req, res) => {
+    try {
+      const productId = req.query.productId as string;
+      const logs = await storage.getInventoryLogs(productId);
+      res.json(logs);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch inventory logs" });
+    }
+  });
+
+  // Restock product
+  app.post("/api/inventory/restock", async (req, res) => {
+    try {
+      const { productId, quantity, notes } = req.body;
+      
+      if (!productId || !quantity || quantity <= 0) {
+        return res.status(400).json({ message: "Invalid restock data" });
+      }
+
+      const success = await storage.updateStock(productId, quantity, 'restock', undefined, notes);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+
+      const updatedProduct = await storage.getProduct(productId);
+      res.json({ success: true, product: updatedProduct });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to restock product" });
+    }
+  });
+
+  // Adjust inventory
+  app.post("/api/inventory/adjust", async (req, res) => {
+    try {
+      const { productId, quantity, notes } = req.body;
+      
+      if (!productId || quantity === undefined) {
+        return res.status(400).json({ message: "Invalid adjustment data" });
+      }
+
+      const success = await storage.updateStock(productId, quantity, 'adjustment', undefined, notes);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Product not found or invalid adjustment" });
+      }
+
+      const updatedProduct = await storage.getProduct(productId);
+      res.json({ success: true, product: updatedProduct });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to adjust inventory" });
+    }
+  });
+
+  // Razorpay Payment Routes
+
+  // Create Razorpay order
+  app.post("/api/payments/razorpay/create-order", async (req, res) => {
+    try {
+      const { amount, currency, receipt } = req.body;
+      
+      if (!amount || amount <= 0) {
+        return res.status(400).json({ message: "Invalid amount" });
+      }
+
+      const order = await razorpayService.createOrder({
+        amount: Math.round(amount * 100), // Convert to paise
+        currency: currency || "INR",
+        receipt: receipt || `order_${Date.now()}`,
+      });
+
+      res.json(order);
+    } catch (error) {
+      console.error("Razorpay order creation error:", error);
+      res.status(500).json({ message: "Failed to create Razorpay order" });
+    }
+  });
+
+  // Verify Razorpay payment
+  app.post("/api/payments/razorpay/verify", async (req, res) => {
+    try {
+      const { razorpay_order_id, razorpay_payment_id, razorpay_signature, transaction_id } = req.body;
+
+      if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature || !transaction_id) {
+        return res.status(400).json({ message: "Missing payment verification data" });
+      }
+
+      const isValid = await razorpayService.verifyPayment(
+        razorpay_order_id,
+        razorpay_payment_id,
+        razorpay_signature
+      );
+
+      if (!isValid) {
+        return res.status(400).json({ message: "Payment verification failed" });
+      }
+
+      // Update transaction with Razorpay details
+      const transaction = await storage.getTransaction(transaction_id);
+      if (transaction) {
+        await storage.updateTransactionStatus(transaction_id, "completed", new Date());
+        
+        // Update stock for completed transaction
+        const transactionItems = await storage.getTransactionItems(transaction_id);
+        for (const item of transactionItems) {
+          await storage.updateStock(item.productId, item.quantity, 'sale', transaction_id);
+        }
+      }
+
+      res.json({ 
+        success: true, 
+        message: "Payment verified successfully",
+        transaction_id 
+      });
+    } catch (error) {
+      console.error("Payment verification error:", error);
+      res.status(500).json({ message: "Payment verification failed" });
+    }
+  });
+
+  // Check stock before purchase
+  app.post("/api/inventory/check-stock", async (req, res) => {
+    try {
+      const { items } = req.body;
+      
+      if (!Array.isArray(items)) {
+        return res.status(400).json({ message: "Items must be an array" });
+      }
+
+      const stockStatus = [];
+      
+      for (const item of items) {
+        const hasStock = await storage.checkStock(item.productId, item.quantity);
+        const product = await storage.getProduct(item.productId);
+        
+        stockStatus.push({
+          productId: item.productId,
+          requestedQuantity: item.quantity,
+          available: hasStock,
+          currentStock: product?.stock || 0,
+          productName: product?.name || "Unknown",
+        });
+      }
+
+      res.json(stockStatus);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to check stock" });
     }
   });
 

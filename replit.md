@@ -1,6 +1,14 @@
 # Overview
 
-This is a vending machine application built with a modern full-stack architecture. The system simulates a digital vending machine interface where users can browse products, add items to cart, process payments, and complete transactions. The application features a sleek, touch-friendly UI designed for kiosk-style interactions with smooth animations and a comprehensive product management system.
+This is a vending machine application built with a modern full-stack architecture. The system simulates a digital vending machine interface where users can browse products, add items to cart, process payments, and complete transactions. The application features a sleek, touch-friendly UI designed for kiosk-style interactions with smooth animations, synchronized inventory management, and integrated Razorpay payment processing.
+
+## Recent Updates (August 2025)
+- ✅ Added synchronized inventory management system with real-time stock tracking
+- ✅ Integrated Razorpay test payment mode for secure online transactions
+- ✅ Implemented PostgreSQL database with automated inventory logging
+- ✅ Added low stock alerts and inventory status monitoring
+- ✅ Enhanced product cards with dynamic stock indicators
+- ✅ Created comprehensive payment flow with multiple payment methods
 
 # User Preferences
 
@@ -27,19 +35,26 @@ Preferred communication style: Simple, everyday language.
 ## Database Design
 - **Schema**: PostgreSQL-compatible schema defined with Drizzle ORM
 - **Tables**: 
-  - Products table with pricing, inventory, and categorization
-  - Transactions table for order tracking and payment processing
+  - Products table with pricing, inventory, low stock thresholds, and last restock tracking
+  - Transactions table for order tracking with Razorpay integration fields
   - Transaction items table for detailed order line items
-- **Current Implementation**: In-memory storage with sample data for development
-- **Migration Ready**: Drizzle configuration prepared for PostgreSQL deployment
+  - Inventory logs table for comprehensive stock change tracking
+- **Current Implementation**: Dual storage system - PostgreSQL database with fallback to in-memory storage
+- **Migration Ready**: Drizzle configuration deployed and synchronized with PostgreSQL
 
 ## Key Features
 - **Multi-screen Flow**: Welcome → Product Selection → Payment → Processing → Success → Receipt
 - **Cart Management**: Add/remove items with quantity tracking and real-time total calculation
-- **Payment Processing**: Multiple payment methods (card, mobile, QR, cash) with simulated processing
-- **Inventory Management**: Real-time stock tracking and validation
+- **Payment Processing**: Multiple payment methods including Razorpay, card, mobile, QR, and cash
+- **Synchronized Inventory Management**: 
+  - Real-time stock tracking with automatic deduction on purchases
+  - Low stock threshold alerts and monitoring
+  - Comprehensive inventory logging (sales, restocks, adjustments)
+  - Stock validation before transaction completion
+- **Razorpay Integration**: Secure test payment processing with verification
 - **Receipt System**: Detailed transaction records with email capability
 - **Touch Interface**: Optimized for touch interactions with large buttons and intuitive navigation
+- **Admin Features**: Low stock monitoring, inventory adjustment, and restocking capabilities
 
 ## Development Tools
 - **Type Safety**: Full TypeScript coverage across frontend, backend, and shared schemas
@@ -60,16 +75,21 @@ Preferred communication style: Simple, everyday language.
 - **Drizzle ORM**: Type-safe database toolkit for schema definition and query building
 - **Zod**: Runtime type validation for API requests and data schemas
 
+## Payment Processing
+- **Razorpay**: Integrated payment gateway for secure online transactions
+- **Razorpay SDK**: Client-side payment processing with test mode support
+
 ## Development and Build
 - **Vite**: Next-generation frontend build tool with fast HMR and optimized builds
 - **TypeScript**: Static type checking for enhanced developer experience and code reliability
 - **PostCSS**: CSS processing for Tailwind and autoprefixer functionality
 
-## Database (Configured)
+## Database (Active)
 - **PostgreSQL**: Production database configured via Drizzle (using Neon serverless)
 - **Database URL**: Environment-based connection string for deployment flexibility
+- **Inventory Logging**: Automated tracking of all stock changes with timestamps
 
 ## Utility Libraries
 - **clsx**: Conditional className utility for dynamic styling
 - **date-fns**: Date manipulation and formatting utilities
-- **nanoid**: Unique ID generation for transactions and entities
+- **WebSocket**: Real-time connectivity for Neon serverless database
