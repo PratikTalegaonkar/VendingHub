@@ -13,6 +13,7 @@ import SuccessScreen from "../components/SuccessScreen";
 import ReceiptScreen from "../components/ReceiptScreen";
 import InventoryStatus from "../components/InventoryStatus";
 import { Button } from "@/components/ui/button";
+import { Link } from "wouter";
 
 export default function Home() {
   const [currentScreen, setCurrentScreen] = useState<AppScreen>('welcome');
@@ -266,6 +267,12 @@ export default function Home() {
             </div>
           </div>
           <div className="flex items-center space-x-4">
+            <Link href="/admin">
+              <button className="text-muted-foreground hover:text-primary transition-colors flex items-center">
+                <Store className="mr-1" size={16} />
+                Admin
+              </button>
+            </Link>
             <button className="text-muted-foreground hover:text-primary transition-colors flex items-center">
               <HelpCircle className="mr-1" size={16} />
               Help
