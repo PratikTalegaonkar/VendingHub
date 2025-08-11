@@ -146,9 +146,9 @@ export default function AdminPanel() {
         </div>
       </div>
 
-      <div className="p-6 max-w-7xl mx-auto">
-        <Tabs defaultValue="inventory" className="space-y-6">
-          <TabsList>
+      <div className="p-6 max-w-7xl mx-auto h-[calc(100vh-120px)] flex flex-col">
+        <Tabs defaultValue="inventory" className="space-y-6 flex-1 flex flex-col">
+          <TabsList className="flex-shrink-0">
             <TabsTrigger value="inventory">Inventory Management</TabsTrigger>
             <TabsTrigger value="alerts">Stock Alerts</TabsTrigger>
             <TabsTrigger value="logs">Activity Logs</TabsTrigger>
@@ -156,23 +156,24 @@ export default function AdminPanel() {
 
           {/* Inventory Management */}
           <TabsContent value="inventory" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {isLoading ? (
-                Array.from({ length: 8 }).map((_, i) => (
-                  <Card key={i} className="p-4 animate-pulse">
-                    <div className="w-full h-32 bg-muted rounded-lg mb-3" />
-                    <div className="h-4 bg-muted rounded mb-2" />
-                    <div className="h-3 bg-muted rounded mb-3 w-2/3" />
-                    <div className="flex justify-between items-center">
-                      <div className="h-4 bg-muted rounded w-16" />
-                      <div className="h-6 bg-muted rounded w-20" />
-                    </div>
-                  </Card>
-                ))
-              ) : (
-                products?.map((product) => {
-                  const stockStatus = getStockStatus(product);
-                  return (
+            <div className="max-h-[calc(100vh-250px)] overflow-y-auto pr-2 admin-scroll">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {isLoading ? (
+                  Array.from({ length: 8 }).map((_, i) => (
+                    <Card key={i} className="p-4 animate-pulse">
+                      <div className="w-full h-32 bg-muted rounded-lg mb-3" />
+                      <div className="h-4 bg-muted rounded mb-2" />
+                      <div className="h-3 bg-muted rounded mb-3 w-2/3" />
+                      <div className="flex justify-between items-center">
+                        <div className="h-4 bg-muted rounded w-16" />
+                        <div className="h-6 bg-muted rounded w-20" />
+                      </div>
+                    </Card>
+                  ))
+                ) : (
+                  products?.map((product) => {
+                    const stockStatus = getStockStatus(product);
+                    return (
                     <Card key={product.id} className="p-4 hover:shadow-lg transition-shadow">
                       {product.imageUrl && (
                         <img 
@@ -219,9 +220,10 @@ export default function AdminPanel() {
                         </Button>
                       </div>
                     </Card>
-                  );
-                })
-              )}
+                    );
+                  })
+                )}
+              </div>
             </div>
           </TabsContent>
 
@@ -236,64 +238,83 @@ export default function AdminPanel() {
                 </Badge>
               </div>
               
-              {!lowStockProducts?.length ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Package size={48} className="mx-auto mb-3 opacity-50" />
-                  <p>All products are well stocked!</p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {lowStockProducts.map((product) => (
-                    <div key={product.id} className="flex items-center space-x-3 p-3 border rounded-lg">
-                      <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-                      <div className="flex-1">
-                        <h4 className="font-medium">{product.name}</h4>
-                        <p className="text-sm text-muted-foreground">
-                          {product.stock} units left • Threshold: {product.lowStockThreshold}
-                        </p>
+              <div className="max-h-[calc(100vh-320px)] overflow-y-auto pr-2 admin-scroll">
+                {!lowStockProducts?.length ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <Package size={48} className="mx-auto mb-3 opacity-50" />
+                    <p>All products are well stocked!</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {lowStockProducts.map((product) => (
+                      <div key={product.id} className="flex items-center space-x-3 p-3 border rounded-lg">
+                        <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
+                        <div className="flex-1">
+                          <h4 className="font-medium">{product.name}</h4>
+                          <p className="text-sm text-muted-foreground">
+                            {product.stock} units left • Threshold: {product.lowStockThreshold}
+                          </p>
+                        </div>
+                        <Button 
+                          size="sm"
+                          onClick={() => setSelectedProduct(product)}
+                        >
+                          Restock
+                        </Button>
                       </div>
-                      <Button 
-                        size="sm"
-                        onClick={() => setSelectedProduct(product)}
-                      >
-                        Restock
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
+                    ))}
+                  </div>
+                )}
+              </div>
             </Card>
           </TabsContent>
 
           {/* Activity Logs */}
           <TabsContent value="logs" className="space-y-6">
             <Card className="p-6">
-              <h2 className="text-xl font-semibold mb-4">Recent Activity</h2>
-              <div className="space-y-3">
-                {inventoryLogs?.slice(0, 20).map((log) => (
-                  <div key={log.id} className="flex items-center space-x-3 p-3 border rounded-lg">
-                    <div className={`p-2 rounded-full ${
-                      log.changeType === 'sale' ? 'bg-red-100 text-red-600' :
-                      log.changeType === 'restock' ? 'bg-green-100 text-green-600' :
-                      'bg-blue-100 text-blue-600'
-                    }`}>
-                      {log.changeType === 'sale' ? <Minus size={16} /> :
-                       log.changeType === 'restock' ? <Plus size={16} /> :
-                       <RotateCcw size={16} />}
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-semibold">Recent Activity</h2>
+                <div className="flex items-center space-x-2">
+                  <Badge variant="outline">
+                    {inventoryLogs?.length || 0} total logs
+                  </Badge>
+                </div>
+              </div>
+              
+              <div className="max-h-[calc(100vh-320px)] overflow-y-auto pr-2 admin-scroll">
+                <div className="space-y-3">
+                  {!inventoryLogs?.length ? (
+                    <div className="text-center py-8 text-muted-foreground">
+                      <TrendingUp size={48} className="mx-auto mb-3 opacity-50" />
+                      <p>No inventory activity recorded yet</p>
                     </div>
-                    <div className="flex-1">
-                      <p className="font-medium capitalize">{log.changeType}</p>
-                      <p className="text-sm text-muted-foreground">
-                        Quantity: {log.quantity > 0 ? '+' : ''}{log.quantity} • 
-                        Stock: {log.previousStock} → {log.newStock}
-                        {log.notes && ` • ${log.notes}`}
-                      </p>
-                    </div>
-                    <span className="text-sm text-muted-foreground">
-                      {formatDate(log.createdAt)}
-                    </span>
-                  </div>
-                ))}
+                  ) : (
+                    inventoryLogs.map((log) => (
+                      <div key={log.id} className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors">
+                        <div className={`p-2 rounded-full ${
+                          log.changeType === 'sale' ? 'bg-red-100 text-red-600' :
+                          log.changeType === 'restock' ? 'bg-green-100 text-green-600' :
+                          'bg-blue-100 text-blue-600'
+                        }`}>
+                          {log.changeType === 'sale' ? <Minus size={16} /> :
+                           log.changeType === 'restock' ? <Plus size={16} /> :
+                           <RotateCcw size={16} />}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium capitalize">{log.changeType}</p>
+                          <p className="text-sm text-muted-foreground truncate">
+                            Quantity: {log.quantity > 0 ? '+' : ''}{log.quantity} • 
+                            Stock: {log.previousStock} → {log.newStock}
+                            {log.notes && ` • ${log.notes}`}
+                          </p>
+                        </div>
+                        <span className="text-sm text-muted-foreground whitespace-nowrap">
+                          {formatDate(log.createdAt)}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
               </div>
             </Card>
           </TabsContent>
@@ -371,36 +392,47 @@ export default function AdminPanel() {
 
       {/* Inventory Logs Modal */}
       <Dialog open={showLogs} onOpenChange={setShowLogs}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
           <DialogHeader>
-            <DialogTitle>Inventory History</DialogTitle>
+            <DialogTitle>
+              Inventory History {selectedProductId && `- ${products?.find(p => p.id === selectedProductId)?.name}`}
+            </DialogTitle>
           </DialogHeader>
           
-          <div className="max-h-96 overflow-y-auto space-y-2">
-            {inventoryLogs?.map((log) => (
-              <div key={log.id} className="flex items-center space-x-3 p-3 border rounded-lg">
-                <div className={`p-2 rounded-full ${
-                  log.changeType === 'sale' ? 'bg-red-100 text-red-600' :
-                  log.changeType === 'restock' ? 'bg-green-100 text-green-600' :
-                  'bg-blue-100 text-blue-600'
-                }`}>
-                  {log.changeType === 'sale' ? <Minus size={14} /> :
-                   log.changeType === 'restock' ? <Plus size={14} /> :
-                   <RotateCcw size={14} />}
+          <div className="flex-1 overflow-y-auto pr-2 admin-scroll">
+            <div className="space-y-2">
+              {!inventoryLogs?.length ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Package size={48} className="mx-auto mb-3 opacity-50" />
+                  <p>No inventory history for this product</p>
                 </div>
-                <div className="flex-1">
-                  <p className="font-medium capitalize">{log.changeType}</p>
-                  <p className="text-sm text-muted-foreground">
-                    Quantity: {log.quantity > 0 ? '+' : ''}{log.quantity} • 
-                    Stock: {log.previousStock} → {log.newStock}
-                    {log.notes && ` • ${log.notes}`}
-                  </p>
-                </div>
-                <span className="text-sm text-muted-foreground">
-                  {formatDate(log.createdAt)}
-                </span>
-              </div>
-            ))}
+              ) : (
+                inventoryLogs.map((log) => (
+                  <div key={log.id} className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors">
+                    <div className={`p-2 rounded-full flex-shrink-0 ${
+                      log.changeType === 'sale' ? 'bg-red-100 text-red-600' :
+                      log.changeType === 'restock' ? 'bg-green-100 text-green-600' :
+                      'bg-blue-100 text-blue-600'
+                    }`}>
+                      {log.changeType === 'sale' ? <Minus size={14} /> :
+                       log.changeType === 'restock' ? <Plus size={14} /> :
+                       <RotateCcw size={14} />}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium capitalize">{log.changeType}</p>
+                      <p className="text-sm text-muted-foreground">
+                        Quantity: {log.quantity > 0 ? '+' : ''}{log.quantity} • 
+                        Stock: {log.previousStock} → {log.newStock}
+                        {log.notes && ` • ${log.notes}`}
+                      </p>
+                    </div>
+                    <span className="text-sm text-muted-foreground whitespace-nowrap">
+                      {formatDate(log.createdAt)}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </DialogContent>
       </Dialog>
