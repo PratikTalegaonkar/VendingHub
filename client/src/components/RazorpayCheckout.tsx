@@ -58,7 +58,7 @@ export default function RazorpayCheckout({
       const order = await response.json();
 
       const options = {
-        key: 'rzp_test_1234567890', // Test key - replace with your actual test key
+        key: import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_1234567890', // Use environment variable
         amount: order.amount,
         currency: order.currency,
         name: 'VENDEXA',
