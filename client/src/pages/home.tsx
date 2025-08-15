@@ -111,7 +111,9 @@ export default function Home() {
               initial="initial"
               animate="animate"
               exit="exit"
-              className="h-full flex flex-col items-center justify-center p-8 text-center"
+              className="h-full flex flex-col items-center justify-center p-8 text-center cursor-pointer"
+              onClick={() => setCurrentScreen('products')}
+              data-testid="welcome-screen"
             >
               <div className="max-w-md">
                 <div className="w-24 h-24 bg-primary rounded-full flex items-center justify-center mx-auto mb-6">
@@ -120,9 +122,13 @@ export default function Home() {
                 <h2 className="text-3xl font-bold mb-4 text-foreground">Welcome to Vendexa</h2>
                 <p className="text-lg text-muted-foreground mb-8">Touch anywhere to start shopping</p>
                 <Button 
-                  onClick={() => setCurrentScreen('products')}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCurrentScreen('products');
+                  }}
                   className="w-full vending-button"
                   size="lg"
+                  data-testid="button-start-shopping"
                 >
                   <Play className="mr-2" size={20} />
                   Start Shopping
