@@ -30,6 +30,20 @@ export default function Home() {
   });
 
   const addToCart = (product: Product, quantity: number) => {
+    const currentTotalQuantity = cart.reduce((total, item) => total + item.quantity, 0);
+    
+    // Check if adding this quantity would exceed the limit of 5
+    if (currentTotalQuantity + quantity > 5) {
+      const remainingSlots = 5 - currentTotalQuantity;
+      if (remainingSlots <= 0) {
+        alert('Maximum 5 items allowed in cart');
+        return;
+      } else {
+        alert(`Only ${remainingSlots} more items can be added to cart (maximum 5 total)`);
+        quantity = remainingSlots;
+      }
+    }
+
     const existingItem = cart.find(item => item.productId === product.id);
     if (existingItem) {
       setCart(cart.map(item => 
@@ -152,8 +166,17 @@ export default function Home() {
               className="p-6 h-full overflow-y-auto"
             >
               <div className="mb-6">
-                <h2 className="text-2xl font-bold mb-2 text-white">Select Your Products</h2>
-                <p className="text-gray-400">Touch a product to add it to your order</p>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-2xl font-bold mb-2 text-white">Select Your Products</h2>
+                    <p className="text-gray-400">Touch a product to add it to your order</p>
+                  </div>
+                  {cart.length > 0 && (
+                    <div className="bg-[#4fd3da] text-black px-4 py-2 rounded-lg font-semibold">
+                      Cart: {cart.reduce((total, item) => total + item.quantity, 0)}/5 items
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">

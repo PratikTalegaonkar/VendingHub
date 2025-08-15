@@ -19,7 +19,10 @@ export default function Cart({ cart, onRemoveItem, onProceedToPayment, totalAmou
       animate={{ opacity: 1, y: 0 }}
       className="bg-card rounded-xl p-6 border border-border"
     >
-      <h3 className="text-xl font-bold mb-4 text-foreground">Your Order</h3>
+      <h3 className="text-xl font-bold mb-2 text-foreground">Your Order</h3>
+      <p className="text-sm text-muted-foreground mb-4">
+        {cart.reduce((total, item) => total + item.quantity, 0)}/5 items (maximum)
+      </p>
       <div className="space-y-3 mb-4">
         {cart.map((item) => (
           <div key={item.productId} className="flex items-center justify-between p-3 bg-muted rounded-lg">

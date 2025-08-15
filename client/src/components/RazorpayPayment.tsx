@@ -52,12 +52,16 @@ export default function RazorpayPayment({ cartItems, totalAmount, onSuccess, onE
 
     try {
       // First, create a transaction
-      const transactionResponse = await apiRequest('/api/transactions', 'POST', {
-        items: cartItems.map(item => ({
-          productId: item.productId,
-          quantity: item.quantity,
-        })),
-        paymentMethod: 'razorpay',
+      const transactionResponse = await fetch('/api/transactions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: cartItems.map(item => ({
+            productId: item.productId,
+            quantity: item.quantity,
+          })),
+          paymentMethod: 'razorpay',
+        }),
       });
 
       const transactionData = await transactionResponse.json();
@@ -67,10 +71,14 @@ export default function RazorpayPayment({ cartItems, totalAmount, onSuccess, onE
       }
 
       // Create Razorpay order
-      const orderResponse = await apiRequest('/api/payments/razorpay/create-order', 'POST', {
-        amount: totalAmount,
-        currency: 'INR',
-        receipt: `receipt_${transactionData.transaction.id}`,
+      const orderResponse = await fetch('/api/payments/razorpay/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount: totalAmount,
+          currency: 'INR',
+          receipt: `receipt_${transactionData.transaction.id}`,
+        }),
       });
 
       const orderData = await orderResponse.json();
@@ -90,11 +98,15 @@ export default function RazorpayPayment({ cartItems, totalAmount, onSuccess, onE
         handler: async (response: any) => {
           try {
             // Verify payment with backend
-            const verificationResponse = await apiRequest('/api/payments/razorpay/verify', 'POST', {
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-              transaction_id: transactionData.transaction.id,
+            const verificationResponse = await fetch('/api/payments/razorpay/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                transaction_id: transactionData.transaction.id,
+              }),
             });
 
             const verificationData = await verificationResponse.json();
