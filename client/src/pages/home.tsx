@@ -8,7 +8,7 @@ import { type CartItem, type AppScreen } from "@/lib/types";
 import ProductCard from "../components/ProductCard";
 import ProductModal from "../components/ProductModal";
 import Cart from "../components/Cart";
-import ShoppingCartModal from "../components/ShoppingCartModal";
+import SideShoppingCart from "../components/SideShoppingCart";
 import PaymentScreen from "../components/PaymentScreen";
 import ProcessingScreen from "../components/ProcessingScreen";
 import SuccessScreen from "../components/SuccessScreen";
@@ -25,7 +25,7 @@ export default function Home() {
   const [transactionId, setTransactionId] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<string>('');
   const [showAdminLogin, setShowAdminLogin] = useState(false);
-  const [showCartModal, setShowCartModal] = useState(false);
+
 
   const { data: products, isLoading } = useQuery<Product[]>({
     queryKey: ['/api/products'],
@@ -128,8 +128,9 @@ export default function Home() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-hidden">
-        <AnimatePresence mode="wait">
+      <main className="flex-1 overflow-hidden flex">
+        <div className={`flex-1 transition-all duration-300 ${cart.length > 0 ? 'pr-0' : ''}`}>
+          <AnimatePresence mode="wait">
           
           {/* Welcome Screen */}
           {currentScreen === 'welcome' && (
@@ -181,14 +182,7 @@ export default function Home() {
                     <h2 className="text-2xl font-bold mb-2 text-white">Select Your Products</h2>
                     <p className="text-gray-400">Touch a product to add it to your order</p>
                   </div>
-                  {cart.length > 0 && (
-                    <button 
-                      onClick={() => setShowCartModal(true)}
-                      className="bg-[#4fd3da] hover:bg-[#3bc9d0] text-black px-4 py-2 rounded-lg font-semibold transition-colors"
-                    >
-                      Cart: {cart.reduce((total, item) => total + item.quantity, 0)}/5 items
-                    </button>
-                  )}
+
                 </div>
               </div>
 
@@ -326,16 +320,7 @@ export default function Home() {
                 )}
               </div>
 
-              {cart.length > 0 && (
-                <div className="mt-6">
-                  <button 
-                    onClick={() => setShowCartModal(true)}
-                    className="w-full bg-[#4fd3da] hover:bg-[#3bc9d0] text-white font-semibold py-4 rounded-lg text-lg transition-colors"
-                  >
-                    View Cart ({cart.reduce((total, item) => total + item.quantity, 0)} items) - ${getTotalAmount().toFixed(2)}
-                  </button>
-                </div>
-              )}
+
             </motion.div>
           )}
 
@@ -398,16 +383,26 @@ export default function Home() {
             />
           )}
 
-        </AnimatePresence>
+          </AnimatePresence>
 
-        {/* Product Selection Modal */}
-        {selectedProduct && (
-          <ProductModal
-            product={selectedProduct}
-            onClose={() => setSelectedProduct(null)}
-            onAddToCart={addToCart}
-          />
-        )}
+          {/* Product Selection Modal */}
+          {selectedProduct && (
+            <ProductModal
+              product={selectedProduct}
+              onClose={() => setSelectedProduct(null)}
+              onAddToCart={addToCart}
+            />
+          )}
+        </div>
+
+        {/* Side Shopping Cart */}
+        <SideShoppingCart
+          cart={cart}
+          onUpdateQuantity={updateCartQuantity}
+          onRemoveItem={removeFromCart}
+          onCheckout={() => setCurrentScreen('payment')}
+          totalAmount={getTotalAmount()}
+        />
       </main>
 
       {/* Bottom Status Bar */}
@@ -422,19 +417,7 @@ export default function Home() {
         </div>
       </footer>
 
-      {/* Shopping Cart Modal */}
-      <ShoppingCartModal
-        isOpen={showCartModal}
-        onClose={() => setShowCartModal(false)}
-        cart={cart}
-        onUpdateQuantity={updateCartQuantity}
-        onRemoveItem={removeFromCart}
-        onCheckout={() => {
-          setShowCartModal(false);
-          setCurrentScreen('payment');
-        }}
-        totalAmount={getTotalAmount()}
-      />
+
 
       {/* Admin Login Modal */}
       <Dialog open={showAdminLogin} onOpenChange={setShowAdminLogin}>
