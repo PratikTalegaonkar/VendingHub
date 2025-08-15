@@ -74,8 +74,11 @@ export default function RazorpayCheckout({
       const order = await response.json();
       console.log('Order created:', order);
 
+      const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID;
+      console.log('Using Razorpay key:', razorpayKey ? 'Key loaded' : 'No key found');
+      
       const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_1234567890',
+        key: razorpayKey,
         amount: order.amount,
         currency: order.currency,
         name: 'VENDEXA',
@@ -97,7 +100,8 @@ export default function RazorpayCheckout({
           ondismiss: function() {
             console.log('Payment modal dismissed');
             onPaymentError('Payment was cancelled by user');
-          }
+          },
+          confirm_close: true
         },
         retry: {
           enabled: true,
@@ -106,8 +110,22 @@ export default function RazorpayCheckout({
       };
 
       console.log('Opening Razorpay with options:', options);
-      const razorpay = new window.Razorpay(options);
-      razorpay.open();
+      
+      try {
+        const razorpay = new window.Razorpay(options);
+        
+        // Add error event listener
+        razorpay.on('payment.failed', function (response: any) {
+          console.error('Payment failed:', response.error);
+          onPaymentError(`Payment failed: ${response.error.description}`);
+        });
+        
+        razorpay.open();
+        console.log('Razorpay modal opened successfully');
+      } catch (modalError) {
+        console.error('Failed to open Razorpay modal:', modalError);
+        onPaymentError(`Failed to open payment modal: ${modalError}`);
+      }
     } catch (error) {
       console.error('Payment error:', error);
       onPaymentError(error instanceof Error ? error.message : 'Failed to initiate payment');
