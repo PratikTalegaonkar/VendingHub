@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { Store, MapPin, Thermometer, HelpCircle, AlertTriangle, ShoppingBag, Play } from "lucide-react";
+import VendexaLogo from "@assets/Vendexa_logo_1755263221622.jpg";
 import { type Product } from "@shared/schema";
 import { type CartItem, type AppScreen } from "@/lib/types";
 import ProductCard from "../components/ProductCard";
@@ -78,11 +79,13 @@ export default function Home() {
       <header className="bg-card px-6 py-4 border-b border-border">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-              <Store className="text-primary-foreground" size={20} />
-            </div>
+            <img 
+              src={VendexaLogo} 
+              alt="Vendexa Tech Solution" 
+              className="h-10 w-auto object-contain"
+            />
             <div>
-              <h1 className="text-xl font-bold text-foreground">VendTouch</h1>
+              <h1 className="text-xl font-bold text-foreground">Smart Vending Machine</h1>
               <p className="text-sm text-muted-foreground">Machine ID: VM-2024-001</p>
             </div>
           </div>
@@ -114,7 +117,7 @@ export default function Home() {
                 <div className="w-24 h-24 bg-primary rounded-full flex items-center justify-center mx-auto mb-6">
                   <ShoppingBag className="text-primary-foreground" size={32} />
                 </div>
-                <h2 className="text-3xl font-bold mb-4 text-foreground">Welcome to VendTouch</h2>
+                <h2 className="text-3xl font-bold mb-4 text-foreground">Welcome to Vendexa</h2>
                 <p className="text-lg text-muted-foreground mb-8">Touch anywhere to start shopping</p>
                 <Button 
                   onClick={() => setCurrentScreen('products')}

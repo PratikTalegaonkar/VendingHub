@@ -37,6 +37,7 @@ import {
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
+import VendexaLogo from "@assets/Vendexa_logo_1755263221622.jpg";
 
 export default function AdminPanel() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -131,6 +132,11 @@ export default function AdminPanel() {
       <div className="bg-card border-b border-border px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
+            <img 
+              src={VendexaLogo} 
+              alt="Vendexa Tech Solution" 
+              className="h-10 w-auto object-contain"
+            />
             <Link href="/">
               <Button variant="ghost" size="sm">
                 <ArrowLeft className="mr-2" size={16} />

@@ -9,6 +9,8 @@ This is a vending machine application built with a modern full-stack architectur
 - ✅ Added low stock alerts and inventory status monitoring
 - ✅ Enhanced product cards with dynamic stock indicators
 - ✅ Created comprehensive payment flow with multiple payment methods
+- ✅ Added scroll functionality to admin panel with custom scrollbars
+- ✅ Integrated Vendexa branding with logo in header across all pages
 
 # User Preferences
 
