@@ -170,7 +170,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { productId, quantity, notes } = req.body;
       
-      if (!productId || !quantity || quantity <= 0) {
+      if (!productId || quantity === undefined || quantity === null) {
         return res.status(400).json({ message: "Invalid restock data" });
       }
 
@@ -323,7 +323,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Direct Razorpay Integration Routes (for checkout flow)
   app.post("/api/razorpay/create-order", async (req, res) => {
     try {
-      const Razorpay = require('razorpay');
+      const { default: Razorpay } = await import('razorpay');
       
       const razorpay = new Razorpay({
         key_id: process.env.RAZORPAY_KEY_ID,
