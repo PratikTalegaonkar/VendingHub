@@ -1,15 +1,17 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { ShoppingBag, MapPin, Thermometer, Trash2, Edit, Plus, Minus, Check, X, Camera } from "lucide-react";
+import { ShoppingBag, MapPin, Thermometer, Trash2, Edit, Plus, Minus, Check, X, Camera, BarChart3, TrendingUp } from "lucide-react";
 import { type Product, type InsertProduct } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiRequest } from "@/lib/queryClient";
 import { ObjectUploader } from "@/components/ObjectUploader";
+import { formatCurrency } from "@/lib/currency";
 import type { UploadResult } from "@uppy/core";
 
 export default function NewAdmin() {
+  const [activeTab, setActiveTab] = useState<'inventory' | 'sales'>('inventory');
   const [newProduct, setNewProduct] = useState<Omit<InsertProduct, 'id'>>({
     name: '',
     price: '',
@@ -20,11 +22,22 @@ export default function NewAdmin() {
   });
   const [editingStock, setEditingStock] = useState<string | null>(null);
   const [tempStock, setTempStock] = useState<number>(0);
+  const [salesPeriod, setSalesPeriod] = useState<'today' | 'week' | 'month' | 'all'>('today');
 
   const queryClient = useQueryClient();
 
   const { data: products, isLoading } = useQuery<Product[]>({
     queryKey: ['/api/products'],
+  });
+
+  const { data: salesData, isLoading: isSalesLoading } = useQuery({
+    queryKey: ['/api/sales/summary', salesPeriod],
+    enabled: activeTab === 'sales',
+  });
+
+  const { data: transactions, isLoading: isTransactionsLoading } = useQuery({
+    queryKey: ['/api/sales/transactions'],
+    enabled: activeTab === 'sales',
   });
 
   const addProductMutation = useMutation({
@@ -211,47 +224,76 @@ export default function NewAdmin() {
           </Link>
         </div>
 
-        {/* Add New Product Section */}
-        <div className="bg-black border border-gray-600 rounded-xl p-6 mb-6">
-          <h3 className="text-[#4fd3da] text-xl font-semibold mb-4">Add New Product</h3>
-          <form onSubmit={handleAddProduct} className="flex space-x-4">
-            <Input
-              placeholder="Product Name"
-              value={newProduct.name}
-              onChange={(e) => setNewProduct(prev => ({ ...prev, name: e.target.value }))}
-              className="bg-[#16213e] border-gray-600 text-white placeholder-gray-400"
-              required
-            />
-            <Input
-              placeholder="Price"
-              type="number"
-              step="0.01"
-              value={newProduct.price}
-              onChange={(e) => setNewProduct(prev => ({ ...prev, price: e.target.value }))}
-              className="bg-[#16213e] border-gray-600 text-white placeholder-gray-400"
-              required
-            />
-            <Input
-              placeholder="Stock"
-              type="number"
-              value={newProduct.stock}
-              onChange={(e) => setNewProduct(prev => ({ ...prev, stock: Number(e.target.value) }))}
-              className="bg-[#16213e] border-gray-600 text-white placeholder-gray-400"
-              required
-            />
-            <Button 
-              type="submit" 
-              className="bg-[#4fd3da] hover:bg-[#3bc9d0] text-white"
-              disabled={addProductMutation.isPending}
-            >
-              Add Product
-            </Button>
-          </form>
+        {/* Tab Navigation */}
+        <div className="flex space-x-4 mb-6">
+          <Button
+            onClick={() => setActiveTab('inventory')}
+            className={`px-6 py-2 rounded-lg font-semibold transition-colors ${
+              activeTab === 'inventory'
+                ? 'bg-[#4fd3da] text-white'
+                : 'bg-[#16213e] text-gray-300 hover:bg-[#1a1f3a]'
+            }`}
+          >
+            <ShoppingBag className="mr-2" size={18} />
+            Inventory Management
+          </Button>
+          <Button
+            onClick={() => setActiveTab('sales')}
+            className={`px-6 py-2 rounded-lg font-semibold transition-colors ${
+              activeTab === 'sales'
+                ? 'bg-[#4fd3da] text-white'
+                : 'bg-[#16213e] text-gray-300 hover:bg-[#1a1f3a]'
+            }`}
+          >
+            <BarChart3 className="mr-2" size={18} />
+            Sales Reports
+          </Button>
         </div>
 
-        {/* Inventory Management Section */}
-        <div className="bg-black border border-gray-600 rounded-xl p-6">
-          <h3 className="text-[#4fd3da] text-xl font-semibold mb-4">Inventory Management</h3>
+        {/* Inventory Tab Content */}
+        {activeTab === 'inventory' && (
+          <>
+            {/* Add New Product Section */}
+            <div className="bg-black border border-gray-600 rounded-xl p-6 mb-6">
+              <h3 className="text-[#4fd3da] text-xl font-semibold mb-4">Add New Product</h3>
+              <form onSubmit={handleAddProduct} className="flex space-x-4">
+                <Input
+                  placeholder="Product Name"
+                  value={newProduct.name}
+                  onChange={(e) => setNewProduct(prev => ({ ...prev, name: e.target.value }))}
+                  className="bg-[#16213e] border-gray-600 text-white placeholder-gray-400"
+                  required
+                />
+                <Input
+                  placeholder="Price"
+                  type="number"
+                  step="0.01"
+                  value={newProduct.price}
+                  onChange={(e) => setNewProduct(prev => ({ ...prev, price: e.target.value }))}
+                  className="bg-[#16213e] border-gray-600 text-white placeholder-gray-400"
+                  required
+                />
+                <Input
+                  placeholder="Stock"
+                  type="number"
+                  value={newProduct.stock}
+                  onChange={(e) => setNewProduct(prev => ({ ...prev, stock: Number(e.target.value) }))}
+                  className="bg-[#16213e] border-gray-600 text-white placeholder-gray-400"
+                  required
+                />
+                <Button 
+                  type="submit" 
+                  className="bg-[#4fd3da] hover:bg-[#3bc9d0] text-white"
+                  disabled={addProductMutation.isPending}
+                >
+                  Add Product
+                </Button>
+              </form>
+            </div>
+
+            {/* Inventory Management Section */}
+            <div className="bg-black border border-gray-600 rounded-xl p-6">
+              <h3 className="text-[#4fd3da] text-xl font-semibold mb-4">Inventory Management</h3>
           
           {/* Table Header */}
           <div className="bg-[#4fd3da] text-black font-semibold p-4 rounded-t-lg grid grid-cols-7 gap-4">
@@ -284,7 +326,7 @@ export default function NewAdmin() {
                     </div>
                     <span className="text-white font-medium">{product.name}</span>
                   </div>
-                  <div className="text-white">${product.price}</div>
+                  <div className="text-white">{formatCurrency(product.price)}</div>
                   
                   {/* Image Upload */}
                   <div className="flex items-center space-x-2">
@@ -383,7 +425,137 @@ export default function NewAdmin() {
               ))
             )}
           </div>
-        </div>
+            </div>
+          </>
+        )}
+
+        {/* Sales Report Tab Content */}
+        {activeTab === 'sales' && (
+          <div className="space-y-6">
+            {/* Period Selector */}
+            <div className="bg-black border border-gray-600 rounded-xl p-6">
+              <h3 className="text-[#4fd3da] text-xl font-semibold mb-4">Sales Analytics</h3>
+              <div className="flex space-x-4 mb-6">
+                {(['today', 'week', 'month', 'all'] as const).map((period) => (
+                  <Button
+                    key={period}
+                    onClick={() => setSalesPeriod(period)}
+                    className={`px-4 py-2 rounded-lg font-medium capitalize transition-colors ${
+                      salesPeriod === period
+                        ? 'bg-[#4fd3da] text-white'
+                        : 'bg-[#16213e] text-gray-300 hover:bg-[#1a1f3a]'
+                    }`}
+                  >
+                    {period === 'all' ? 'All Time' : period}
+                  </Button>
+                ))}
+              </div>
+
+              {/* Sales Summary Cards */}
+              {isSalesLoading ? (
+                <div className="text-center text-gray-400 py-8">Loading sales data...</div>
+              ) : salesData ? (
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                  <div className="bg-[#16213e] p-4 rounded-lg">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-gray-400 text-sm">Total Revenue</p>
+                        <p className="text-[#4fd3da] text-2xl font-bold">
+                          {formatCurrency(salesData.totalRevenue || 0)}
+                        </p>
+                      </div>
+                      <TrendingUp className="text-green-400" size={24} />
+                    </div>
+                  </div>
+                  <div className="bg-[#16213e] p-4 rounded-lg">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-gray-400 text-sm">Total Orders</p>
+                        <p className="text-white text-2xl font-bold">{salesData.totalOrders || 0}</p>
+                      </div>
+                      <ShoppingBag className="text-blue-400" size={24} />
+                    </div>
+                  </div>
+                  <div className="bg-[#16213e] p-4 rounded-lg">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-gray-400 text-sm">Average Order</p>
+                        <p className="text-white text-2xl font-bold">
+                          {formatCurrency(salesData.averageOrderValue || 0)}
+                        </p>
+                      </div>
+                      <BarChart3 className="text-purple-400" size={24} />
+                    </div>
+                  </div>
+                  <div className="bg-[#16213e] p-4 rounded-lg">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-gray-400 text-sm">Top Product Sales</p>
+                        <p className="text-white text-lg font-bold">
+                          {salesData.topProducts?.[0]?.quantity || 0} units
+                        </p>
+                      </div>
+                      <TrendingUp className="text-orange-400" size={24} />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center text-gray-400 py-8">No sales data available</div>
+              )}
+            </div>
+
+            {/* Recent Transactions */}
+            <div className="bg-black border border-gray-600 rounded-xl p-6">
+              <h3 className="text-[#4fd3da] text-xl font-semibold mb-4">Recent Transactions</h3>
+              {isTransactionsLoading ? (
+                <div className="text-center text-gray-400 py-8">Loading transactions...</div>
+              ) : transactions?.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-gray-600">
+                        <th className="text-left text-gray-400 py-2">Transaction ID</th>
+                        <th className="text-left text-gray-400 py-2">Date</th>
+                        <th className="text-left text-gray-400 py-2">Amount</th>
+                        <th className="text-left text-gray-400 py-2">Status</th>
+                        <th className="text-left text-gray-400 py-2">Payment Method</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {transactions.slice(0, 10).map((transaction: any) => (
+                        <tr key={transaction.id} className="border-b border-gray-700">
+                          <td className="text-white py-3 font-mono text-sm">
+                            {transaction.id.substring(0, 8)}...
+                          </td>
+                          <td className="text-gray-300 py-3">
+                            {new Date(transaction.createdAt).toLocaleDateString()}
+                          </td>
+                          <td className="text-[#4fd3da] py-3 font-semibold">
+                            {formatCurrency(transaction.totalAmount)}
+                          </td>
+                          <td className="py-3">
+                            <span className={`px-2 py-1 rounded text-xs font-medium ${
+                              transaction.status === 'completed' ? 'bg-green-600 text-white' :
+                              transaction.status === 'pending' ? 'bg-yellow-600 text-white' :
+                              'bg-red-600 text-white'
+                            }`}>
+                              {transaction.status}
+                            </span>
+                          </td>
+                          <td className="text-gray-300 py-3">
+                            {transaction.paymentMethod || 'Razorpay'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="text-center text-gray-400 py-8">No transactions found</div>
+              )}
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );

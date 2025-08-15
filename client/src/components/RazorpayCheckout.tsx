@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, CreditCard } from "lucide-react";
 import { type CartItem } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { formatCurrency } from "@/lib/currency";
 
 declare global {
   interface Window {
@@ -162,13 +163,13 @@ export default function RazorpayCheckout({
                 <span className="text-white font-medium">{item.name}</span>
                 <span className="text-gray-400">×{item.quantity}</span>
               </div>
-              <span className="text-white">${(item.price * item.quantity).toFixed(2)}</span>
+              <span className="text-white">{formatCurrency(item.price * item.quantity)}</span>
             </div>
           ))}
           <div className="border-t border-gray-600 pt-3 mt-3">
             <div className="flex justify-between items-center text-lg font-bold">
               <span className="text-white">Total</span>
-              <span className="text-[#4fd3da]">${totalAmount.toFixed(2)}</span>
+              <span className="text-[#4fd3da]">{formatCurrency(totalAmount)}</span>
             </div>
           </div>
         </div>
@@ -182,7 +183,7 @@ export default function RazorpayCheckout({
           disabled={!window.Razorpay}
         >
           <CreditCard className="mr-3" size={24} />
-          {!window.Razorpay ? 'Loading Payment...' : `Pay $${totalAmount.toFixed(2)} with Razorpay`}
+          {!window.Razorpay ? 'Loading Payment...' : `Pay ${formatCurrency(totalAmount)} with Razorpay`}
         </Button>
         
         <div className="text-center">

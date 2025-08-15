@@ -2,6 +2,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Minus, Plus, X } from "lucide-react";
 import { type CartItem } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { formatCurrency } from "@/lib/currency";
 
 interface SideShoppingCartProps {
   cart: CartItem[];
@@ -77,7 +78,7 @@ export default function SideShoppingCart({
                   <div className="flex-1">
                     <h3 className="text-white font-semibold text-sm">{item.name}</h3>
                     <p className="text-gray-400 text-xs">
-                      ${item.price.toFixed(2)} x {item.quantity}
+                      {formatCurrency(item.price)} x {item.quantity}
                     </p>
                   </div>
                   <button
@@ -113,7 +114,7 @@ export default function SideShoppingCart({
                   
                   <div className="text-right">
                     <p className="text-[#4fd3da] font-bold text-sm">
-                      ${(item.price * item.quantity).toFixed(2)}
+                      {formatCurrency(item.price * item.quantity)}
                     </p>
                   </div>
                 </div>
@@ -126,7 +127,7 @@ export default function SideShoppingCart({
             <div className="flex items-center justify-between text-lg">
               <span className="text-white font-semibold">Total:</span>
               <span className="text-[#4fd3da] font-bold text-xl">
-                ${totalAmount.toFixed(2)}
+                {formatCurrency(totalAmount)}
               </span>
             </div>
             <p className="text-gray-400 text-sm mt-1">

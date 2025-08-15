@@ -152,9 +152,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get transaction items to update stock
       const transactionItems = await storage.getTransactionItems(transaction.id);
       
-      // Update product stock using inventory management
+      // Update product stock using inventory management - reduce stock for sales
       for (const item of transactionItems) {
-        await storage.updateStock(item.productId, item.quantity, 'sale', transaction.id);
+        await storage.updateStock(item.productId, -item.quantity, 'sale', transaction.id);
       }
 
       // Update transaction status
@@ -169,6 +169,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         items: transactionItems 
       });
     } catch (error) {
+      console.error("Error completing transaction:", error);
       res.status(500).json({ message: "Failed to complete transaction" });
     }
   });
@@ -288,10 +289,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (transaction) {
         await storage.updateTransactionStatus(transaction_id, "completed", new Date());
         
-        // Update stock for completed transaction
+        // Update stock for completed transaction - reduce stock for sales
         const transactionItems = await storage.getTransactionItems(transaction_id);
         for (const item of transactionItems) {
-          await storage.updateStock(item.productId, item.quantity, 'sale', transaction_id);
+          await storage.updateStock(item.productId, -item.quantity, 'sale', transaction_id);
         }
       }
 
@@ -348,6 +349,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ transaction, items });
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch transaction" });
+    }
+  });
+
+  // Get all transactions (for sales report)
+  app.get("/api/transactions", async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = parseInt(req.query.offset as string) || 0;
+      const status = req.query.status as string;
+      
+      const transactions = await storage.getAllTransactions({ limit, offset, status });
+      res.json(transactions);
+    } catch (error) {
+      console.error("Error fetching transactions:", error);
+      res.status(500).json({ message: "Failed to fetch transactions" });
+    }
+  });
+
+  // Get sales summary/analytics
+  app.get("/api/sales/summary", async (req, res) => {
+    try {
+      const period = req.query.period as string || 'today'; // today, week, month, all
+      const summary = await storage.getSalesSummary(period);
+      res.json(summary);
+    } catch (error) {
+      console.error("Error fetching sales summary:", error);
+      res.status(500).json({ message: "Failed to fetch sales summary" });
     }
   });
 
@@ -466,6 +494,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating product image:", error);
       res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Sales reporting routes
+  app.get('/api/sales/summary', async (req, res) => {
+    try {
+      const period = req.query.period as string || 'today';
+      const summary = await storage.getSalesSummary(period);
+      res.json(summary);
+    } catch (error) {
+      console.error('Error fetching sales summary:', error);
+      res.status(500).json({ error: 'Failed to fetch sales summary' });
+    }
+  });
+
+  app.get('/api/sales/transactions', async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = parseInt(req.query.offset as string) || 0;
+      const status = req.query.status as string;
+      
+      const transactions = await storage.getAllTransactions({ limit, offset, status });
+      res.json(transactions);
+    } catch (error) {
+      console.error('Error fetching transactions:', error);
+      res.status(500).json({ error: 'Failed to fetch transactions' });
     }
   });
 

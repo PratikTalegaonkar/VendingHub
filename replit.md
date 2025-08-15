@@ -13,6 +13,9 @@ This is a vending machine application built with a modern full-stack architectur
 - ✅ Integrated Vendexa branding with logo in header across all pages
 - ✅ Implemented comprehensive inventory management dashboard for operators
 - ✅ Added multi-tab dashboard with analytics, KPIs, and operator tools
+- ✅ Converted all currency display to Indian Rupee (INR) format with consistent formatting
+- ✅ Added comprehensive sales reporting system with transaction tracking and analytics
+- ✅ Implemented sales report tab in admin panel with revenue metrics and transaction history
 
 # User Preferences
 

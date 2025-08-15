@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { CreditCard, Trash2 } from "lucide-react";
 import { type CartItem } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { formatCurrency } from "@/lib/currency";
 
 interface CartProps {
   cart: CartItem[];
@@ -37,12 +38,12 @@ export default function Cart({ cart, onRemoveItem, onProceedToPayment, totalAmou
               <div>
                 <p className="font-medium text-foreground">{item.name}</p>
                 <p className="text-sm text-muted-foreground">
-                  ${item.price.toFixed(2)} x {item.quantity}
+                  {formatCurrency(item.price)} x {item.quantity}
                 </p>
               </div>
             </div>
             <div className="flex items-center space-x-2">
-              <span className="font-semibold text-foreground">${(item.price * item.quantity).toFixed(2)}</span>
+              <span className="font-semibold text-foreground">{formatCurrency(item.price * item.quantity)}</span>
               <Button
                 variant="ghost"
                 size="icon"
@@ -58,7 +59,7 @@ export default function Cart({ cart, onRemoveItem, onProceedToPayment, totalAmou
       <div className="border-t border-border pt-4">
         <div className="flex justify-between items-center text-lg font-bold">
           <span className="text-foreground">Total:</span>
-          <span className="text-primary">${totalAmount.toFixed(2)}</span>
+          <span className="text-primary">{formatCurrency(totalAmount)}</span>
         </div>
       </div>
       <Button 

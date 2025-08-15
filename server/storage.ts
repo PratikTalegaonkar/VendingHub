@@ -27,6 +27,10 @@ export interface IStorage {
   // Inventory Logs
   getInventoryLogs(productId?: string): Promise<InventoryLog[]>;
   addInventoryLog(log: InsertInventoryLog): Promise<InventoryLog>;
+  
+  // Sales Reporting
+  getAllTransactions(options?: { limit?: number; offset?: number; status?: string }): Promise<Transaction[]>;
+  getSalesSummary(period: string): Promise<any>;
 }
 
 export class MemStorage implements IStorage {
@@ -277,6 +281,96 @@ export class MemStorage implements IStorage {
     this.inventoryLogs.set(id, log);
     return log;
   }
+
+  // Sales Reporting
+  async getAllTransactions(options?: { limit?: number; offset?: number; status?: string }): Promise<Transaction[]> {
+    let transactions = Array.from(this.transactions.values());
+    
+    // Filter by status if provided
+    if (options?.status) {
+      transactions = transactions.filter(t => t.status === options.status);
+    }
+    
+    // Sort by creation date (newest first)
+    transactions.sort((a, b) => new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime());
+    
+    // Apply pagination
+    const offset = options?.offset || 0;
+    const limit = options?.limit || 50;
+    
+    return transactions.slice(offset, offset + limit);
+  }
+
+  async getSalesSummary(period: string): Promise<any> {
+    const now = new Date();
+    let startDate: Date;
+    
+    switch (period) {
+      case 'today':
+        startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        break;
+      case 'week':
+        startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        break;
+      case 'month':
+        startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        break;
+      case 'all':
+      default:
+        startDate = new Date(0);
+        break;
+    }
+    
+    const transactions = Array.from(this.transactions.values())
+      .filter(t => t.status === 'completed' && t.createdAt! >= startDate);
+    
+    const totalRevenue = transactions.reduce((sum, t) => sum + parseFloat(t.totalAmount), 0);
+    const totalOrders = transactions.length;
+    
+    const productSales = new Map<string, { quantity: number; revenue: number; name: string }>();
+    
+    // Calculate product-wise sales
+    for (const transaction of transactions) {
+      const items = await this.getTransactionItems(transaction.id);
+      for (const item of items) {
+        const product = this.products.get(item.productId);
+        const existing = productSales.get(item.productId) || { quantity: 0, revenue: 0, name: product?.name || 'Unknown' };
+        existing.quantity += item.quantity;
+        existing.revenue += parseFloat(item.totalPrice);
+        productSales.set(item.productId, existing);
+      }
+    }
+    
+    const topProducts = Array.from(productSales.entries())
+      .map(([productId, data]) => ({ productId, ...data }))
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 5);
+    
+    return {
+      period,
+      totalRevenue,
+      totalOrders,
+      averageOrderValue: totalOrders > 0 ? totalRevenue / totalOrders : 0,
+      topProducts,
+      transactionsByDay: this.getTransactionsByDay(transactions),
+    };
+  }
+
+  private getTransactionsByDay(transactions: Transaction[]): { date: string; count: number; revenue: number }[] {
+    const dailyData = new Map<string, { count: number; revenue: number }>();
+    
+    transactions.forEach(t => {
+      const date = t.createdAt!.toISOString().split('T')[0];
+      const existing = dailyData.get(date) || { count: 0, revenue: 0 };
+      existing.count += 1;
+      existing.revenue += parseFloat(t.totalAmount);
+      dailyData.set(date, existing);
+    });
+    
+    return Array.from(dailyData.entries())
+      .map(([date, data]) => ({ date, ...data }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }
 }
 
 // Database Storage Implementation
@@ -468,6 +562,116 @@ export class DatabaseStorage implements IStorage {
       .values(insertLog)
       .returning();
     return log;
+  }
+
+  // Sales Reporting
+  async getAllTransactions(options?: { limit?: number; offset?: number; status?: string }): Promise<Transaction[]> {
+    const { transactions } = await import('../shared/schema');
+    const { eq, desc } = await import('drizzle-orm');
+    
+    let query = this.db.select().from(transactions);
+    
+    if (options?.status) {
+      query = query.where(eq(transactions.status, options.status));
+    }
+    
+    query = query.orderBy(desc(transactions.createdAt));
+    
+    if (options?.limit) {
+      query = query.limit(options.limit);
+    }
+    
+    if (options?.offset) {
+      query = query.offset(options.offset);
+    }
+    
+    return query;
+  }
+
+  async getSalesSummary(period: string): Promise<any> {
+    const { transactions, transactionItems } = await import('../shared/schema');
+    const { eq, gte, and, sql } = await import('drizzle-orm');
+    
+    const now = new Date();
+    let startDate: Date;
+    
+    switch (period) {
+      case 'today':
+        startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        break;
+      case 'week':
+        startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        break;
+      case 'month':
+        startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        break;
+      case 'all':
+      default:
+        startDate = new Date(0);
+        break;
+    }
+    
+    // Get completed transactions in the period
+    const periodTransactions = await this.db.select().from(transactions).where(
+      and(
+        eq(transactions.status, 'completed'),
+        gte(transactions.createdAt, startDate)
+      )
+    );
+    
+    const totalRevenue = periodTransactions.reduce((sum: number, t: any) => sum + parseFloat(t.totalAmount), 0);
+    const totalOrders = periodTransactions.length;
+    
+    // Get top products
+    const topProductsQuery = await this.db
+      .select({
+        productId: transactionItems.productId,
+        totalQuantity: sql<number>`sum(${transactionItems.quantity})`,
+        totalRevenue: sql<number>`sum(${transactionItems.totalPrice})`
+      })
+      .from(transactionItems)
+      .innerJoin(transactions, eq(transactionItems.transactionId, transactions.id))
+      .where(
+        and(
+          eq(transactions.status, 'completed'),
+          gte(transactions.createdAt, startDate)
+        )
+      )
+      .groupBy(transactionItems.productId)
+      .orderBy(sql`sum(${transactionItems.totalPrice}) desc`)
+      .limit(5);
+    
+    return {
+      period,
+      totalRevenue,
+      totalOrders,
+      averageOrderValue: totalOrders > 0 ? totalRevenue / totalOrders : 0,
+      topProducts: topProductsQuery,
+      transactionsByDay: await this.getTransactionsByDayFromDB(startDate),
+    };
+  }
+
+  private async getTransactionsByDayFromDB(startDate: Date): Promise<{ date: string; count: number; revenue: number }[]> {
+    const { transactions } = await import('../shared/schema');
+    const { gte, eq, sql, and } = await import('drizzle-orm');
+    
+    const dailyData = await this.db
+      .select({
+        date: sql<string>`date(${transactions.createdAt})`,
+        count: sql<number>`count(*)`,
+        revenue: sql<number>`sum(${transactions.totalAmount})`
+      })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.status, 'completed'),
+          gte(transactions.createdAt, startDate)
+        )
+      )
+      .groupBy(sql`date(${transactions.createdAt})`)
+      .orderBy(sql`date(${transactions.createdAt})`);
+    
+    return dailyData;
   }
 }
 

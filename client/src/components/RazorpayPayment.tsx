@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, CreditCard } from "lucide-react";
 import { type CartItem } from "@/lib/types";
 import { apiRequest } from "@/lib/queryClient";
+import { formatCurrency } from "@/lib/currency";
 
 interface RazorpayPaymentProps {
   cartItems: CartItem[];
@@ -161,7 +162,7 @@ export default function RazorpayPayment({ cartItems, totalAmount, onSuccess, onE
           Secure payment processing via Razorpay. Test mode active.
         </p>
         <div className="text-lg font-bold text-white mb-4">
-          Total: ₹{totalAmount.toFixed(2)}
+          Total: {formatCurrency(totalAmount)}
         </div>
       </div>
 

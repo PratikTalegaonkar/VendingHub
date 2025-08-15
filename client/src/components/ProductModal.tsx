@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { X, Minus, Plus, ShoppingCart } from "lucide-react";
 import { type Product } from "@shared/schema";
 import { Button } from "@/components/ui/button";
+import { formatCurrency } from "@/lib/currency";
 
 interface ProductModalProps {
   product: Product;
@@ -100,11 +101,11 @@ export default function ProductModal({ product, onClose, onAddToCart }: ProductM
         <div className="mb-6">
           <div className="flex justify-between items-center text-lg">
             <span className="text-foreground">Price per item:</span>
-            <span className="text-primary font-bold">${parseFloat(product.price).toFixed(2)}</span>
+            <span className="text-primary font-bold">{formatCurrency(product.price)}</span>
           </div>
           <div className="flex justify-between items-center text-xl font-bold mt-2">
             <span className="text-foreground">Total:</span>
-            <span className="text-primary">${totalPrice.toFixed(2)}</span>
+            <span className="text-primary">{formatCurrency(totalPrice)}</span>
           </div>
         </div>
 

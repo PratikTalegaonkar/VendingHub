@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { type Product } from "@shared/schema";
 import StockIndicator from "./StockIndicator";
+import { formatCurrency } from "@/lib/currency";
 
 interface ProductCardProps {
   product: Product;
@@ -25,7 +26,7 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
         {product.description || 'Premium quality product'}
       </p>
       <div className="flex items-center justify-between">
-        <span className="text-lg font-bold text-primary">${parseFloat(product.price).toFixed(2)}</span>
+        <span className="text-lg font-bold text-primary">{formatCurrency(product.price)}</span>
         <StockIndicator product={product} />
       </div>
     </motion.div>
