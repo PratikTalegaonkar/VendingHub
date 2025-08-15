@@ -32,7 +32,10 @@ export default function Home() {
   });
 
   const addToCart = (product: Product, quantity: number) => {
+    console.log('Adding to cart:', { product: product.name, productId: product.id, quantity });
+    
     const currentTotalQuantity = cart.reduce((total, item) => total + item.quantity, 0);
+    console.log('Current total quantity in cart:', currentTotalQuantity);
     
     // Check if adding this quantity would exceed the limit of 5
     if (currentTotalQuantity + quantity > 5) {
@@ -48,12 +51,14 @@ export default function Home() {
 
     const existingItem = cart.find(item => item.productId === product.id);
     if (existingItem) {
+      console.log('Updating existing item in cart');
       setCart(cart.map(item => 
         item.productId === product.id 
           ? { ...item, quantity: item.quantity + quantity }
           : item
       ));
     } else {
+      console.log('Adding new item to cart');
       setCart([...cart, {
         productId: product.id,
         name: product.name,
