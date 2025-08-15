@@ -38,6 +38,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create new product
+  app.post("/api/products", async (req, res) => {
+    try {
+      const { insertProductSchema } = await import("@shared/schema");
+      const validatedData = insertProductSchema.parse(req.body);
+      
+      const product = await storage.createProduct(validatedData);
+      res.status(201).json(product);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid product data", errors: error.errors });
+      }
+      console.error("Error creating product:", error);
+      res.status(500).json({ message: "Failed to create product" });
+    }
+  });
+
   // Create transaction and process order
   app.post("/api/transactions", async (req, res) => {
     try {

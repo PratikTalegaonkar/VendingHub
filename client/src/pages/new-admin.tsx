@@ -34,7 +34,10 @@ export default function NewAdmin() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(product),
       });
-      if (!response.ok) throw new Error('Failed to add product');
+      if (!response.ok) {
+        const errorData = await response.text();
+        throw new Error(`Failed to add product: ${errorData}`);
+      }
       return response.json();
     },
     onSuccess: () => {
@@ -47,6 +50,10 @@ export default function NewAdmin() {
         imageUrl: '',
         lowStockThreshold: 5
       });
+    },
+    onError: (error) => {
+      console.error('Add product error:', error);
+      alert(`Error adding product: ${error.message}`);
     },
   });
 
@@ -96,7 +103,13 @@ export default function NewAdmin() {
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newProduct.name && newProduct.price) {
-      await addProductMutation.mutateAsync(newProduct);
+      try {
+        await addProductMutation.mutateAsync(newProduct);
+      } catch (error) {
+        console.error('Error in handleAddProduct:', error);
+      }
+    } else {
+      alert('Please fill in product name and price');
     }
   };
 
