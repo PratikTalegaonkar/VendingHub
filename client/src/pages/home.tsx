@@ -8,6 +8,7 @@ import { type CartItem, type AppScreen } from "@/lib/types";
 import ProductCard from "../components/ProductCard";
 import ProductModal from "../components/ProductModal";
 import Cart from "../components/Cart";
+import ShoppingCartModal from "../components/ShoppingCartModal";
 import PaymentScreen from "../components/PaymentScreen";
 import ProcessingScreen from "../components/ProcessingScreen";
 import SuccessScreen from "../components/SuccessScreen";
@@ -24,6 +25,7 @@ export default function Home() {
   const [transactionId, setTransactionId] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<string>('');
   const [showAdminLogin, setShowAdminLogin] = useState(false);
+  const [showCartModal, setShowCartModal] = useState(false);
 
   const { data: products, isLoading } = useQuery<Product[]>({
     queryKey: ['/api/products'],
@@ -65,6 +67,14 @@ export default function Home() {
 
   const removeFromCart = (productId: string) => {
     setCart(cart.filter(item => item.productId !== productId));
+  };
+
+  const updateCartQuantity = (productId: string, newQuantity: number) => {
+    setCart(cart.map(item => 
+      item.productId === productId 
+        ? { ...item, quantity: newQuantity }
+        : item
+    ));
   };
 
   const clearCart = () => {
@@ -172,9 +182,12 @@ export default function Home() {
                     <p className="text-gray-400">Touch a product to add it to your order</p>
                   </div>
                   {cart.length > 0 && (
-                    <div className="bg-[#4fd3da] text-black px-4 py-2 rounded-lg font-semibold">
+                    <button 
+                      onClick={() => setShowCartModal(true)}
+                      className="bg-[#4fd3da] hover:bg-[#3bc9d0] text-black px-4 py-2 rounded-lg font-semibold transition-colors"
+                    >
                       Cart: {cart.reduce((total, item) => total + item.quantity, 0)}/5 items
-                    </div>
+                    </button>
                   )}
                 </div>
               </div>
@@ -314,12 +327,14 @@ export default function Home() {
               </div>
 
               {cart.length > 0 && (
-                <Cart
-                  cart={cart}
-                  onRemoveItem={removeFromCart}
-                  onProceedToPayment={() => setCurrentScreen('payment')}
-                  totalAmount={getTotalAmount()}
-                />
+                <div className="mt-6">
+                  <button 
+                    onClick={() => setShowCartModal(true)}
+                    className="w-full bg-[#4fd3da] hover:bg-[#3bc9d0] text-white font-semibold py-4 rounded-lg text-lg transition-colors"
+                  >
+                    View Cart ({cart.reduce((total, item) => total + item.quantity, 0)} items) - ${getTotalAmount().toFixed(2)}
+                  </button>
+                </div>
               )}
             </motion.div>
           )}
@@ -406,6 +421,20 @@ export default function Home() {
           </button>
         </div>
       </footer>
+
+      {/* Shopping Cart Modal */}
+      <ShoppingCartModal
+        isOpen={showCartModal}
+        onClose={() => setShowCartModal(false)}
+        cart={cart}
+        onUpdateQuantity={updateCartQuantity}
+        onRemoveItem={removeFromCart}
+        onCheckout={() => {
+          setShowCartModal(false);
+          setCurrentScreen('payment');
+        }}
+        totalAmount={getTotalAmount()}
+      />
 
       {/* Admin Login Modal */}
       <Dialog open={showAdminLogin} onOpenChange={setShowAdminLogin}>
