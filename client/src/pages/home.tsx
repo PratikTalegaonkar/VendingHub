@@ -10,6 +10,7 @@ import ProductModal from "../components/ProductModal";
 import Cart from "../components/Cart";
 import SideShoppingCart from "../components/SideShoppingCart";
 import PaymentScreen from "../components/PaymentScreen";
+import RazorpayCheckout from "../components/RazorpayCheckout";
 import ProcessingScreen from "../components/ProcessingScreen";
 import SuccessScreen from "../components/SuccessScreen";
 import ReceiptScreen from "../components/ReceiptScreen";
@@ -223,25 +224,18 @@ export default function Home() {
 
           {/* Payment Screen */}
           {currentScreen === 'payment' && (
-            <PaymentScreen
+            <RazorpayCheckout
               cart={cart}
               totalAmount={getTotalAmount()}
               onBack={() => setCurrentScreen('products')}
-              onSelectPayment={(method: string) => {
-                setPaymentMethod(method);
-                if (method === 'razorpay') {
-                  // Razorpay will handle the payment flow internally
-                  return;
-                }
-                setCurrentScreen('processing');
-              }}
               onPaymentSuccess={(txnId) => {
                 setTransactionId(txnId);
                 setCurrentScreen('success');
               }}
               onPaymentError={(error) => {
                 console.error('Payment error:', error);
-                setCurrentScreen('payment');
+                alert('Payment failed: ' + error);
+                setCurrentScreen('products');
               }}
             />
           )}
@@ -297,7 +291,10 @@ export default function Home() {
           cart={cart}
           onUpdateQuantity={updateCartQuantity}
           onRemoveItem={removeFromCart}
-          onCheckout={() => setCurrentScreen('payment')}
+          onCheckout={() => {
+            setPaymentMethod('razorpay');
+            setCurrentScreen('payment');
+          }}
           totalAmount={getTotalAmount()}
         />
       </main>

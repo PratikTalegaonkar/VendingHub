@@ -320,6 +320,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Direct Razorpay Integration Routes (for checkout flow)
+  app.post("/api/razorpay/create-order", async (req, res) => {
+    try {
+      const Razorpay = require('razorpay');
+      
+      const razorpay = new Razorpay({
+        key_id: process.env.RAZORPAY_KEY_ID,
+        key_secret: process.env.RAZORPAY_KEY_SECRET,
+      });
+
+      const { amount, currency = 'INR', cart } = req.body;
+
+      if (!amount || amount <= 0) {
+        return res.status(400).json({ message: "Invalid amount" });
+      }
+
+      const options = {
+        amount: amount, // amount in paise
+        currency: currency,
+        receipt: `receipt_${Date.now()}`,
+        notes: {
+          cart_items: JSON.stringify(cart),
+          vendor: 'VENDEXA'
+        }
+      };
+
+      const order = await razorpay.orders.create(options);
+      res.json(order);
+    } catch (error) {
+      console.error('Razorpay order creation error:', error);
+      res.status(500).json({ message: "Failed to create payment order" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
