@@ -68,6 +68,10 @@ export default function NewAdmin() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/products'] });
     },
+    onError: (error) => {
+      console.error('Delete product error:', error);
+      alert(`Error deleting product: ${error.message}`);
+    },
   });
 
   const updateStockMutation = useMutation({
@@ -115,7 +119,11 @@ export default function NewAdmin() {
 
   const handleDeleteProduct = async (productId: string) => {
     if (confirm('Are you sure you want to delete this product?')) {
-      await deleteProductMutation.mutateAsync(productId);
+      try {
+        await deleteProductMutation.mutateAsync(productId);
+      } catch (error) {
+        console.error('Error in handleDeleteProduct:', error);
+      }
     }
   };
 
