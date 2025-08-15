@@ -7,6 +7,7 @@ export interface IStorage {
   getProduct(id: string): Promise<Product | undefined>;
   createProduct(product: InsertProduct): Promise<Product>;
   updateProductStock(id: string, newStock: number): Promise<Product | undefined>;
+  updateProductImage(id: string, imageUrl: string): Promise<boolean>;
   
   // Stock Management
   updateStock(productId: string, quantity: number, changeType: 'sale' | 'restock' | 'adjustment', transactionId?: string, notes?: string): Promise<boolean>;
@@ -146,6 +147,16 @@ export class MemStorage implements IStorage {
       return updatedProduct;
     }
     return undefined;
+  }
+
+  async updateProductImage(id: string, imageUrl: string): Promise<boolean> {
+    const product = this.products.get(id);
+    if (product) {
+      const updatedProduct = { ...product, imageUrl };
+      this.products.set(id, updatedProduct);
+      return true;
+    }
+    return false;
   }
 
   // Stock Management
@@ -305,6 +316,16 @@ export class DatabaseStorage implements IStorage {
       .where(eq(products.id, id))
       .returning();
     return product || undefined;
+  }
+
+  async updateProductImage(id: string, imageUrl: string): Promise<boolean> {
+    const { products } = await import('../shared/schema');
+    const { eq } = await import('drizzle-orm');
+    const result = await this.db
+      .update(products)
+      .set({ imageUrl })
+      .where(eq(products.id, id));
+    return result.rowCount > 0;
   }
 
   // Stock Management

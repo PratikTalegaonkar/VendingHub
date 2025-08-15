@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { ShoppingBag, MapPin, Thermometer, Trash2, Edit, Plus, Minus, Check, X } from "lucide-react";
+import { ShoppingBag, MapPin, Thermometer, Trash2, Edit, Plus, Minus, Check, X, Camera } from "lucide-react";
 import { type Product, type InsertProduct } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiRequest } from "@/lib/queryClient";
+import { ObjectUploader } from "@/components/ObjectUploader";
+import type { UploadResult } from "@uppy/core";
 
 export default function NewAdmin() {
   const [newProduct, setNewProduct] = useState<Omit<InsertProduct, 'id'>>({
@@ -76,6 +78,21 @@ export default function NewAdmin() {
     },
   });
 
+  const updateImageMutation = useMutation({
+    mutationFn: async ({ productId, imageURL }: { productId: string; imageURL: string }) => {
+      const response = await fetch(`/api/products/${productId}/image`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageURL }),
+      });
+      if (!response.ok) throw new Error('Failed to update product image');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/products'] });
+    },
+  });
+
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newProduct.name && newProduct.price) {
@@ -108,6 +125,30 @@ export default function NewAdmin() {
   const handleCancelStock = () => {
     setEditingStock(null);
     setTempStock(0);
+  };
+
+  // Image upload handlers
+  const handleGetUploadParameters = async () => {
+    const response = await fetch('/api/objects/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    if (!response.ok) throw new Error('Failed to get upload URL');
+    const data = await response.json();
+    return {
+      method: 'PUT' as const,
+      url: data.uploadURL,
+    };
+  };
+
+  const handleImageUploadComplete = (productId: string) => (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+    if (result.successful && result.successful.length > 0) {
+      const uploadedFile = result.successful[0];
+      updateImageMutation.mutate({ 
+        productId, 
+        imageURL: uploadedFile.uploadURL as string 
+      });
+    }
   };
 
   return (
@@ -192,9 +233,10 @@ export default function NewAdmin() {
           <h3 className="text-[#4fd3da] text-xl font-semibold mb-4">Inventory Management</h3>
           
           {/* Table Header */}
-          <div className="bg-[#4fd3da] text-black font-semibold p-4 rounded-t-lg grid grid-cols-6 gap-4">
+          <div className="bg-[#4fd3da] text-black font-semibold p-4 rounded-t-lg grid grid-cols-7 gap-4">
             <div>Product</div>
             <div>Price</div>
+            <div>Image</div>
             <div>Stock</div>
             <div>Status</div>
             <div>Edit Stock</div>
@@ -211,7 +253,7 @@ export default function NewAdmin() {
               products?.map((product, index) => (
                 <div 
                   key={product.id} 
-                  className={`p-4 grid grid-cols-6 gap-4 items-center border-b border-gray-600 ${
+                  className={`p-4 grid grid-cols-7 gap-4 items-center border-b border-gray-600 ${
                     index % 2 === 0 ? 'bg-[#16213e]' : 'bg-black'
                   }`}
                 >
@@ -222,6 +264,26 @@ export default function NewAdmin() {
                     <span className="text-white font-medium">{product.name}</span>
                   </div>
                   <div className="text-white">${product.price}</div>
+                  
+                  {/* Image Upload */}
+                  <div className="flex items-center space-x-2">
+                    {product.imageUrl && (
+                      <img 
+                        src={product.imageUrl} 
+                        alt={product.name} 
+                        className="w-8 h-8 object-cover rounded"
+                      />
+                    )}
+                    <ObjectUploader
+                      maxNumberOfFiles={1}
+                      maxFileSize={5242880} // 5MB
+                      onGetUploadParameters={handleGetUploadParameters}
+                      onComplete={handleImageUploadComplete(product.id)}
+                      buttonClassName="bg-[#4fd3da] hover:bg-[#3bc9d0] text-white text-xs px-2 py-1 h-7"
+                    >
+                      <Camera size={14} />
+                    </ObjectUploader>
+                  </div>
                   
                   {/* Stock Display/Edit */}
                   <div className="text-white">
