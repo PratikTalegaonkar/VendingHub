@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { ShoppingBag, MapPin, Thermometer, Trash2, Edit } from "lucide-react";
+import { ShoppingBag, MapPin, Thermometer, Trash2, Edit, Plus, Minus, Check, X } from "lucide-react";
 import { type Product, type InsertProduct } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,8 @@ export default function NewAdmin() {
     imageUrl: '',
     lowStockThreshold: 5
   });
+  const [editingStock, setEditingStock] = useState<string | null>(null);
+  const [tempStock, setTempStock] = useState<number>(0);
 
   const queryClient = useQueryClient();
 
@@ -87,15 +89,27 @@ export default function NewAdmin() {
     }
   };
 
-  const handleEditStock = async (productId: string) => {
-    const newStock = prompt('Enter new stock quantity:');
-    if (newStock && !isNaN(Number(newStock))) {
-      const currentProduct = products?.find(p => p.id === productId);
-      if (currentProduct) {
-        const quantity = Number(newStock) - currentProduct.stock;
-        await updateStockMutation.mutateAsync({ productId, quantity });
-      }
+  const handleEditStock = (productId: string, currentStock: number) => {
+    setEditingStock(productId);
+    setTempStock(currentStock);
+  };
+
+  const handleQuickStock = (productId: string, change: number) => {
+    updateStockMutation.mutate({ productId, quantity: change });
+  };
+
+  const handleSaveStock = (productId: string) => {
+    const product = products?.find(p => p.id === productId);
+    if (product) {
+      const difference = tempStock - product.stock;
+      updateStockMutation.mutate({ productId, quantity: difference });
     }
+    setEditingStock(null);
+  };
+
+  const handleCancelStock = () => {
+    setEditingStock(null);
+    setTempStock(0);
   };
 
   return (
@@ -180,13 +194,14 @@ export default function NewAdmin() {
           <h3 className="text-[#4fd3da] text-xl font-semibold mb-4">Inventory Management</h3>
           
           {/* Table Header */}
-          <div className="bg-[#4fd3da] text-black font-semibold p-4 rounded-t-lg grid grid-cols-6 gap-4">
+          <div className="bg-[#4fd3da] text-black font-semibold p-4 rounded-t-lg grid grid-cols-7 gap-4">
             <div>Product</div>
             <div>Price</div>
             <div>Stock</div>
             <div>Status</div>
-            <div>Actions</div>
-            <div></div>
+            <div>Quick Actions</div>
+            <div>Edit Stock</div>
+            <div>Delete</div>
           </div>
 
           {/* Table Body */}
@@ -199,7 +214,7 @@ export default function NewAdmin() {
               products?.map((product, index) => (
                 <div 
                   key={product.id} 
-                  className={`p-4 grid grid-cols-6 gap-4 items-center border-b border-gray-600 ${
+                  className={`p-4 grid grid-cols-7 gap-4 items-center border-b border-gray-600 ${
                     index % 2 === 0 ? 'bg-[#16213e]' : 'bg-black'
                   }`}
                 >
@@ -210,7 +225,25 @@ export default function NewAdmin() {
                     <span className="text-white font-medium">{product.name}</span>
                   </div>
                   <div className="text-white">${product.price}</div>
-                  <div className="text-white">{product.stock}</div>
+                  
+                  {/* Stock Display/Edit */}
+                  <div className="text-white">
+                    {editingStock === product.id ? (
+                      <div className="flex items-center space-x-2">
+                        <Input
+                          type="number"
+                          value={tempStock}
+                          onChange={(e) => setTempStock(Number(e.target.value))}
+                          className="w-16 h-8 text-center bg-[#1a1a2e] border-gray-500 text-white text-sm"
+                          min="0"
+                        />
+                      </div>
+                    ) : (
+                      <span className="font-bold text-lg">{product.stock}</span>
+                    )}
+                  </div>
+                  
+                  {/* Status */}
                   <div>
                     <span className={`px-2 py-1 rounded text-xs font-medium ${
                       product.stock > 10 ? 'bg-green-600 text-white' : 
@@ -222,22 +255,82 @@ export default function NewAdmin() {
                        'Critical'}
                     </span>
                   </div>
-                  <div>
+                  
+                  {/* Quick Actions */}
+                  <div className="flex items-center space-x-1">
                     <Button
-                      onClick={() => handleEditStock(product.id)}
-                      className="bg-[#4fd3da] hover:bg-[#3bc9d0] text-white text-xs px-3 py-1 mr-2"
+                      onClick={() => handleQuickStock(product.id, -5)}
+                      className="bg-red-500 hover:bg-red-600 text-white text-xs px-2 py-1 h-7"
                       disabled={updateStockMutation.isPending}
+                      title="Remove 5"
                     >
-                      Edit Stock
+                      -5
+                    </Button>
+                    <Button
+                      onClick={() => handleQuickStock(product.id, -1)}
+                      className="bg-red-400 hover:bg-red-500 text-white text-xs px-2 py-1 h-7"
+                      disabled={updateStockMutation.isPending}
+                      title="Remove 1"
+                    >
+                      -1
+                    </Button>
+                    <Button
+                      onClick={() => handleQuickStock(product.id, 1)}
+                      className="bg-green-400 hover:bg-green-500 text-white text-xs px-2 py-1 h-7"
+                      disabled={updateStockMutation.isPending}
+                      title="Add 1"
+                    >
+                      +1
+                    </Button>
+                    <Button
+                      onClick={() => handleQuickStock(product.id, 5)}
+                      className="bg-green-500 hover:bg-green-600 text-white text-xs px-2 py-1 h-7"
+                      disabled={updateStockMutation.isPending}
+                      title="Add 5"
+                    >
+                      +5
                     </Button>
                   </div>
+                  
+                  {/* Edit Stock */}
+                  <div>
+                    {editingStock === product.id ? (
+                      <div className="flex items-center space-x-1">
+                        <Button
+                          onClick={() => handleSaveStock(product.id)}
+                          className="bg-green-600 hover:bg-green-700 text-white text-xs px-2 py-1 h-7"
+                          disabled={updateStockMutation.isPending}
+                          title="Save"
+                        >
+                          <Check size={14} />
+                        </Button>
+                        <Button
+                          onClick={handleCancelStock}
+                          className="bg-gray-600 hover:bg-gray-700 text-white text-xs px-2 py-1 h-7"
+                          title="Cancel"
+                        >
+                          <X size={14} />
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        onClick={() => handleEditStock(product.id, product.stock)}
+                        className="bg-[#4fd3da] hover:bg-[#3bc9d0] text-white text-xs px-3 py-1"
+                        disabled={updateStockMutation.isPending}
+                      >
+                        <Edit size={14} />
+                      </Button>
+                    )}
+                  </div>
+                  
+                  {/* Delete */}
                   <div>
                     <Button
                       onClick={() => handleDeleteProduct(product.id)}
                       className="bg-red-600 hover:bg-red-700 text-white text-xs px-3 py-1"
                       disabled={deleteProductMutation.isPending}
                     >
-                      Delete
+                      <Trash2 size={14} />
                     </Button>
                   </div>
                 </div>
