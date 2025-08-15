@@ -12,7 +12,18 @@ import {
   Edit3, 
   Save,
   X,
-  ArrowLeft
+  ArrowLeft,
+  BarChart3,
+  Calendar,
+  DollarSign,
+  ShoppingCart,
+  Users,
+  Activity,
+  Download,
+  Upload,
+  Settings,
+  Clock,
+  Truck
 } from "lucide-react";
 import { type Product, type InventoryLog } from "@shared/schema";
 import { Button } from "@/components/ui/button";
@@ -145,20 +156,164 @@ export default function AdminPanel() {
             </Link>
             <div className="h-6 w-px bg-border"></div>
             <div>
-              <h1 className="text-2xl font-bold text-foreground">Admin Panel</h1>
-              <p className="text-muted-foreground">Manage inventory and monitor stock levels</p>
+              <h1 className="text-2xl font-bold text-foreground">Inventory Management Dashboard</h1>
+              <p className="text-muted-foreground">Complete operator dashboard for inventory control and analytics</p>
             </div>
           </div>
         </div>
       </div>
 
       <div className="p-6 max-w-7xl mx-auto h-[calc(100vh-120px)] flex flex-col">
-        <Tabs defaultValue="inventory" className="space-y-6 flex-1 flex flex-col">
-          <TabsList className="flex-shrink-0">
-            <TabsTrigger value="inventory">Inventory Management</TabsTrigger>
-            <TabsTrigger value="alerts">Stock Alerts</TabsTrigger>
-            <TabsTrigger value="logs">Activity Logs</TabsTrigger>
+        <Tabs defaultValue="dashboard" className="space-y-6 flex-1 flex flex-col">
+          <TabsList className="flex-shrink-0 grid w-full grid-cols-5">
+            <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+            <TabsTrigger value="inventory">Inventory</TabsTrigger>
+            <TabsTrigger value="alerts">Alerts</TabsTrigger>
+            <TabsTrigger value="analytics">Analytics</TabsTrigger>
+            <TabsTrigger value="logs">Activity</TabsTrigger>
           </TabsList>
+
+          {/* Dashboard Overview */}
+          <TabsContent value="dashboard" className="space-y-6">
+            <div className="max-h-[calc(100vh-250px)] overflow-y-auto pr-2 admin-scroll">
+              {/* KPI Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <Card className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Total Products</p>
+                      <p className="text-2xl font-bold">{products?.length || 0}</p>
+                    </div>
+                    <Package className="h-8 w-8 text-primary" />
+                  </div>
+                </Card>
+                
+                <Card className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Total Inventory Value</p>
+                      <p className="text-2xl font-bold">
+                        ${products?.reduce((total, product) => 
+                          total + (parseFloat(product.price) * product.stock), 0
+                        ).toFixed(2) || '0.00'}
+                      </p>
+                    </div>
+                    <DollarSign className="h-8 w-8 text-green-500" />
+                  </div>
+                </Card>
+                
+                <Card className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Low Stock Items</p>
+                      <p className="text-2xl font-bold text-yellow-600">{lowStockProducts?.length || 0}</p>
+                    </div>
+                    <AlertTriangle className="h-8 w-8 text-yellow-500" />
+                  </div>
+                </Card>
+                
+                <Card className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Recent Activities</p>
+                      <p className="text-2xl font-bold">{inventoryLogs?.length || 0}</p>
+                    </div>
+                    <Activity className="h-8 w-8 text-blue-500" />
+                  </div>
+                </Card>
+              </div>
+
+              {/* Quick Actions */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <Card className="p-4">
+                  <h3 className="font-semibold mb-3 flex items-center">
+                    <Truck className="mr-2" size={16} />
+                    Quick Restock
+                  </h3>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Quickly restock low inventory items
+                  </p>
+                  <Button 
+                    className="w-full" 
+                    size="sm"
+                    onClick={() => {
+                      if (lowStockProducts && lowStockProducts.length > 0) {
+                        setSelectedProduct(lowStockProducts[0]);
+                      }
+                    }}
+                    disabled={!lowStockProducts?.length}
+                  >
+                    Restock Items
+                  </Button>
+                </Card>
+                
+                <Card className="p-4">
+                  <h3 className="font-semibold mb-3 flex items-center">
+                    <Download className="mr-2" size={16} />
+                    Export Data
+                  </h3>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Download inventory and activity reports
+                  </p>
+                  <Button variant="outline" className="w-full" size="sm">
+                    Export Reports
+                  </Button>
+                </Card>
+                
+                <Card className="p-4">
+                  <h3 className="font-semibold mb-3 flex items-center">
+                    <Settings className="mr-2" size={16} />
+                    Machine Settings
+                  </h3>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Configure machine parameters
+                  </p>
+                  <Button variant="outline" className="w-full" size="sm">
+                    Configure
+                  </Button>
+                </Card>
+              </div>
+
+              {/* Recent Activity Summary */}
+              <Card className="p-6">
+                <h3 className="font-semibold mb-4 flex items-center">
+                  <Clock className="mr-2" size={16} />
+                  Recent Activity Summary
+                </h3>
+                <div className="space-y-3">
+                  {inventoryLogs?.slice(0, 5).map((log) => (
+                    <div key={log.id} className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                      <div className="flex items-center space-x-3">
+                        <div className={`p-1.5 rounded-full ${
+                          log.changeType === 'sale' ? 'bg-red-100 text-red-600' :
+                          log.changeType === 'restock' ? 'bg-green-100 text-green-600' :
+                          'bg-blue-100 text-blue-600'
+                        }`}>
+                          {log.changeType === 'sale' ? <Minus size={12} /> :
+                           log.changeType === 'restock' ? <Plus size={12} /> :
+                           <RotateCcw size={12} />}
+                        </div>
+                        <div>
+                          <p className="font-medium capitalize">{log.changeType}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {log.quantity > 0 ? '+' : ''}{log.quantity} units
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-sm text-muted-foreground">
+                        {formatDate(log.createdAt)}
+                      </span>
+                    </div>
+                  )) || (
+                    <div className="text-center py-6 text-muted-foreground">
+                      <Activity size={32} className="mx-auto mb-2 opacity-50" />
+                      <p>No recent activity</p>
+                    </div>
+                  )}
+                </div>
+              </Card>
+            </div>
+          </TabsContent>
 
           {/* Inventory Management */}
           <TabsContent value="inventory" className="space-y-6">
@@ -230,6 +385,105 @@ export default function AdminPanel() {
                   })
                 )}
               </div>
+            </div>
+          </TabsContent>
+
+          {/* Analytics Tab */}
+          <TabsContent value="analytics" className="space-y-6">
+            <div className="max-h-[calc(100vh-250px)] overflow-y-auto pr-2 admin-scroll">
+              {/* Analytics Overview */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <Card className="p-6">
+                  <h3 className="font-semibold mb-4 flex items-center">
+                    <BarChart3 className="mr-2" size={16} />
+                    Inventory Distribution
+                  </h3>
+                  <div className="space-y-3">
+                    {products?.map((product) => {
+                      const totalStock = products.reduce((sum, p) => sum + p.stock, 0);
+                      const percentage = totalStock > 0 ? (product.stock / totalStock) * 100 : 0;
+                      
+                      return (
+                        <div key={product.id} className="space-y-2">
+                          <div className="flex justify-between text-sm">
+                            <span className="font-medium">{product.name}</span>
+                            <span className="text-muted-foreground">{product.stock} units ({percentage.toFixed(1)}%)</span>
+                          </div>
+                          <div className="w-full bg-muted rounded-full h-2">
+                            <div 
+                              className="bg-primary h-2 rounded-full transition-all"
+                              style={{ width: `${Math.max(percentage, 2)}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    }) || (
+                      <div className="text-center py-4 text-muted-foreground">
+                        <BarChart3 size={32} className="mx-auto mb-2 opacity-50" />
+                        <p>No inventory data available</p>
+                      </div>
+                    )}
+                  </div>
+                </Card>
+
+                <Card className="p-6">
+                  <h3 className="font-semibold mb-4 flex items-center">
+                    <TrendingUp className="mr-2" size={16} />
+                    Stock Performance
+                  </h3>
+                  <div className="space-y-4">
+                    {products?.map((product) => {
+                      const stockStatus = getStockStatus(product);
+                      const value = parseFloat(product.price) * product.stock;
+                      
+                      return (
+                        <div key={product.id} className="flex items-center justify-between p-3 border rounded-lg">
+                          <div className="flex items-center space-x-3">
+                            <div className={`w-3 h-3 rounded-full ${stockStatus.color}`}></div>
+                            <div>
+                              <p className="font-medium">{product.name}</p>
+                              <p className="text-sm text-muted-foreground">
+                                ${product.price} × {product.stock} = ${value.toFixed(2)}
+                              </p>
+                            </div>
+                          </div>
+                          <Badge variant={stockStatus.status === 'out' ? 'destructive' : 
+                                        stockStatus.status === 'low' ? 'default' : 'secondary'}>
+                            {stockStatus.text}
+                          </Badge>
+                        </div>
+                      );
+                    }) || (
+                      <div className="text-center py-4 text-muted-foreground">
+                        <TrendingUp size={32} className="mx-auto mb-2 opacity-50" />
+                        <p>No performance data available</p>
+                      </div>
+                    )}
+                  </div>
+                </Card>
+              </div>
+
+              {/* Operator Tools */}
+              <Card className="p-6">
+                <h3 className="font-semibold mb-4 flex items-center">
+                  <Users className="mr-2" size={16} />
+                  Operator Tools
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <Button variant="outline" className="h-16 flex flex-col">
+                    <Calendar className="mb-1" size={20} />
+                    <span className="text-sm">Schedule Maintenance</span>
+                  </Button>
+                  <Button variant="outline" className="h-16 flex flex-col">
+                    <Upload className="mb-1" size={20} />
+                    <span className="text-sm">Bulk Import</span>
+                  </Button>
+                  <Button variant="outline" className="h-16 flex flex-col">
+                    <BarChart3 className="mb-1" size={20} />
+                    <span className="text-sm">Generate Report</span>
+                  </Button>
+                </div>
+              </Card>
             </div>
           </TabsContent>
 
