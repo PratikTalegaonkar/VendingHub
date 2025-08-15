@@ -31,15 +31,30 @@ export default function RazorpayCheckout({
     const script = document.createElement('script');
     script.src = 'https://checkout.razorpay.com/v1/checkout.js';
     script.async = true;
+    script.onload = () => {
+      console.log('Razorpay script loaded successfully');
+    };
+    script.onerror = () => {
+      console.error('Failed to load Razorpay script');
+    };
     document.body.appendChild(script);
 
     return () => {
-      document.body.removeChild(script);
+      if (document.body.contains(script)) {
+        document.body.removeChild(script);
+      }
     };
   }, []);
 
   const handlePayment = async () => {
     try {
+      // Check if Razorpay is available
+      if (!window.Razorpay) {
+        throw new Error('Razorpay SDK not loaded');
+      }
+
+      console.log('Creating Razorpay order...');
+      
       // Create order on backend
       const response = await fetch('/api/razorpay/create-order', {
         method: 'POST',
@@ -52,13 +67,15 @@ export default function RazorpayCheckout({
       });
 
       if (!response.ok) {
-        throw new Error('Failed to create order');
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create order');
       }
 
       const order = await response.json();
+      console.log('Order created:', order);
 
       const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_1234567890', // Use environment variable
+        key: import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_1234567890',
         amount: order.amount,
         currency: order.currency,
         name: 'VENDEXA',
@@ -69,8 +86,8 @@ export default function RazorpayCheckout({
           onPaymentSuccess(response.razorpay_payment_id);
         },
         prefill: {
-          name: 'Customer',
-          email: 'customer@example.com',
+          name: 'Test Customer',
+          email: 'test@example.com',
           contact: '9999999999'
         },
         theme: {
@@ -78,16 +95,22 @@ export default function RazorpayCheckout({
         },
         modal: {
           ondismiss: function() {
+            console.log('Payment modal dismissed');
             onPaymentError('Payment was cancelled by user');
           }
+        },
+        retry: {
+          enabled: true,
+          max_count: 3
         }
       };
 
+      console.log('Opening Razorpay with options:', options);
       const razorpay = new window.Razorpay(options);
       razorpay.open();
     } catch (error) {
       console.error('Payment error:', error);
-      onPaymentError('Failed to initiate payment');
+      onPaymentError(error instanceof Error ? error.message : 'Failed to initiate payment');
     }
   };
 
@@ -138,9 +161,10 @@ export default function RazorpayCheckout({
         <Button
           onClick={handlePayment}
           className="w-full bg-[#4fd3da] hover:bg-[#3bc9d0] text-white py-6 text-lg font-semibold rounded-xl"
+          disabled={!window.Razorpay}
         >
           <CreditCard className="mr-3" size={24} />
-          Pay ${totalAmount.toFixed(2)} with Razorpay
+          {!window.Razorpay ? 'Loading Payment...' : `Pay $${totalAmount.toFixed(2)} with Razorpay`}
         </Button>
         
         <div className="text-center">
