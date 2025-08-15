@@ -190,7 +190,14 @@ export default function Home() {
                     <h2 className="text-2xl font-bold mb-2 text-white">Select Your Products</h2>
                     <p className="text-gray-400">Touch a product to add it to your order</p>
                   </div>
-
+                  <button
+                    onClick={() => setShowAdminLogin(true)}
+                    className="bg-[#4fd3da] hover:bg-[#3bc9d0] text-white px-3 py-2 rounded-lg transition-colors text-sm md:text-xs lg:px-4"
+                    title="Admin Access"
+                  >
+                    <Settings size={18} className="md:mr-2" />
+                    <span className="hidden md:inline">Admin</span>
+                  </button>
                 </div>
               </div>
 
@@ -300,12 +307,13 @@ export default function Home() {
       </main>
 
       {/* Bottom Status Bar */}
-      <footer className="bg-[#16213e] px-6 py-3 border-t border-gray-700">
+      <footer className="bg-[#16213e] px-6 py-4 border-t border-gray-700 min-h-[60px]">
         <div className="flex items-center justify-center">
           <button 
-            className="text-[#4fd3da] hover:text-[#3bc9d0] transition-colors text-sm font-medium"
+            className="bg-[#4fd3da] hover:bg-[#3bc9d0] text-white px-6 py-2 rounded-lg font-medium transition-colors text-base md:text-sm"
             onClick={() => setShowAdminLogin(true)}
           >
+            <Settings className="inline mr-2" size={18} />
             Admin Access
           </button>
         </div>
