@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { Store, MapPin, Thermometer, HelpCircle, AlertTriangle, ShoppingBag, Play } from "lucide-react";
+import { Settings, MapPin, Thermometer, ShoppingBag, Play, LogIn } from "lucide-react";
 import VendexaLogo from "@assets/Vendexa_logo_1755263221622.jpg";
 import { type Product } from "@shared/schema";
 import { type CartItem, type AppScreen } from "@/lib/types";
@@ -12,16 +12,18 @@ import PaymentScreen from "../components/PaymentScreen";
 import ProcessingScreen from "../components/ProcessingScreen";
 import SuccessScreen from "../components/SuccessScreen";
 import ReceiptScreen from "../components/ReceiptScreen";
-import InventoryStatus from "../components/InventoryStatus";
+
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Link } from "wouter";
 
 export default function Home() {
-  const [currentScreen, setCurrentScreen] = useState<AppScreen>('welcome');
+  const [currentScreen, setCurrentScreen] = useState<AppScreen>('products');
   const [cart, setCart] = useState<CartItem[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [transactionId, setTransactionId] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<string>('');
+  const [showAdminLogin, setShowAdminLogin] = useState(false);
 
   const { data: products, isLoading } = useQuery<Product[]>({
     queryKey: ['/api/products'],
@@ -74,27 +76,29 @@ export default function Home() {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-background text-foreground font-inter overflow-hidden">
+    <div className="h-screen flex flex-col bg-[#1a1a2e] text-white overflow-hidden">
       {/* Header */}
-      <header className="bg-card px-6 py-4 border-b border-border">
+      <header className="px-6 py-4 bg-[#16213e] border-b border-gray-700">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <img 
-              src={VendexaLogo} 
-              alt="Vendexa Tech Solution" 
-              className="h-10 w-auto object-contain"
-            />
-            <div>
-              <h1 className="text-xl font-bold text-foreground">Smart Vending Machine</h1>
-              <p className="text-sm text-muted-foreground">Machine ID: VM-2024-001</p>
+            <div className="w-10 h-10 bg-[#4fd3da] rounded-lg flex items-center justify-center">
+              <ShoppingBag className="text-white" size={24} />
             </div>
+            <h1 className="text-2xl font-bold text-[#4fd3da]">VENDEXA</h1>
           </div>
-          <div className="text-right">
-            <p className="text-sm text-muted-foreground">Location</p>
-            <p className="font-medium flex items-center text-foreground">
-              <MapPin size={16} className="mr-1" />
-              Shopping Mall - Level 2
-            </p>
+          <div className="flex items-center space-x-6 text-sm">
+            <div className="flex items-center space-x-2">
+              <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+              <span className="text-white">WiFi Connected</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Thermometer size={16} className="text-white" />
+              <span className="text-white">18°C</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <MapPin size={16} className="text-white" />
+              <span className="text-white">Building A, Floor 2</span>
+            </div>
           </div>
         </div>
       </header>
@@ -148,37 +152,143 @@ export default function Home() {
               className="p-6 h-full overflow-y-auto"
             >
               <div className="mb-6">
-                <h2 className="text-2xl font-bold mb-2 text-foreground">Select Your Products</h2>
-                <p className="text-muted-foreground">Touch a product to add it to your order</p>
+                <h2 className="text-2xl font-bold mb-2 text-white">Select Your Products</h2>
+                <p className="text-gray-400">Touch a product to add it to your order</p>
               </div>
-              
-              <InventoryStatus />
 
-              {isLoading ? (
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-                  {Array.from({ length: 6 }).map((_, i) => (
-                    <div key={i} className="bg-card rounded-xl p-4 border animate-pulse">
-                      <div className="w-full h-32 bg-muted rounded-lg mb-3" />
-                      <div className="h-4 bg-muted rounded mb-2" />
-                      <div className="h-3 bg-muted rounded mb-3 w-2/3" />
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                {isLoading ? (
+                  Array.from({ length: 8 }).map((_, i) => (
+                    <div key={i} className="bg-black border border-gray-600 rounded-xl p-6 animate-pulse">
+                      <div className="w-full h-32 bg-gray-700 rounded-lg mb-4" />
+                      <div className="h-4 bg-gray-700 rounded mb-2" />
+                      <div className="h-3 bg-gray-700 rounded mb-3 w-2/3" />
                       <div className="flex justify-between items-center">
-                        <div className="h-4 bg-muted rounded w-16" />
-                        <div className="h-6 bg-muted rounded w-20" />
+                        <div className="h-4 bg-gray-700 rounded w-16" />
+                        <div className="h-6 bg-gray-700 rounded w-20" />
                       </div>
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-                  {products?.map((product) => (
-                    <ProductCard
-                      key={product.id}
-                      product={product}
-                      onSelect={setSelectedProduct}
-                    />
-                  ))}
-                </div>
-              )}
+                  ))
+                ) : (
+                  <>
+                    {/* Coca Cola */}
+                    <div className="bg-black border border-gray-600 rounded-xl p-6 hover:border-[#4fd3da] transition-all cursor-pointer"
+                         onClick={() => {
+                           const product = products?.find(p => p.name === 'Coca Cola');
+                           if (product) setSelectedProduct(product);
+                         }}>
+                      <div className="flex justify-center mb-4">
+                        <div className="w-16 h-24 bg-gradient-to-b from-red-500 to-red-700 rounded-lg flex items-center justify-center">
+                          <div className="w-12 h-20 bg-red-600 rounded-md relative overflow-hidden">
+                            <div className="absolute top-2 left-1/2 transform -translate-x-1/2 w-8 h-2 bg-red-300 rounded-full"></div>
+                            <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-6 h-1 bg-red-800 rounded"></div>
+                          </div>
+                        </div>
+                      </div>
+                      <h3 className="text-lg font-semibold text-white text-center mb-2">Coca Cola</h3>
+                      <p className="text-2xl font-bold text-[#4fd3da] text-center mb-3">$1.50</p>
+                      <p className="text-gray-400 text-center text-sm mb-4">Stock: 15</p>
+                      <button 
+                        className="w-full bg-[#4fd3da] hover:bg-[#3bc9d0] text-white font-semibold py-3 rounded-lg transition-all"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const product = products?.find(p => p.name === 'Coca Cola');
+                          if (product) addToCart(product, 1);
+                        }}
+                      >
+                        Add to Cart
+                      </button>
+                    </div>
+
+                    {/* Pepsi */}
+                    <div className="bg-black border border-gray-600 rounded-xl p-6 hover:border-[#4fd3da] transition-all cursor-pointer"
+                         onClick={() => {
+                           const product = products?.find(p => p.name === 'Pepsi');
+                           if (product) setSelectedProduct(product);
+                         }}>
+                      <div className="flex justify-center mb-4">
+                        <div className="w-16 h-24 bg-gradient-to-b from-blue-500 to-blue-700 rounded-lg flex items-center justify-center">
+                          <div className="w-12 h-20 bg-blue-600 rounded-md relative overflow-hidden">
+                            <div className="absolute top-2 left-1/2 transform -translate-x-1/2 w-8 h-2 bg-blue-300 rounded-full"></div>
+                            <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-6 h-1 bg-blue-800 rounded"></div>
+                          </div>
+                        </div>
+                      </div>
+                      <h3 className="text-lg font-semibold text-white text-center mb-2">Pepsi</h3>
+                      <p className="text-2xl font-bold text-[#4fd3da] text-center mb-3">$1.50</p>
+                      <p className="text-gray-400 text-center text-sm mb-4">Stock: 12</p>
+                      <button 
+                        className="w-full bg-[#4fd3da] hover:bg-[#3bc9d0] text-white font-semibold py-3 rounded-lg transition-all"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const product = products?.find(p => p.name === 'Pepsi');
+                          if (product) addToCart(product, 1);
+                        }}
+                      >
+                        Add to Cart
+                      </button>
+                    </div>
+
+                    {/* Water Bottle */}
+                    <div className="bg-black border border-gray-600 rounded-xl p-6 hover:border-[#4fd3da] transition-all cursor-pointer"
+                         onClick={() => {
+                           const product = products?.find(p => p.name === 'Water');
+                           if (product) setSelectedProduct(product);
+                         }}>
+                      <div className="flex justify-center mb-4">
+                        <div className="w-16 h-24 bg-gradient-to-b from-blue-200 to-blue-400 rounded-lg flex items-center justify-center">
+                          <div className="w-12 h-20 bg-blue-300 rounded-md relative overflow-hidden">
+                            <div className="absolute top-2 left-1/2 transform -translate-x-1/2 w-8 h-2 bg-blue-100 rounded-full"></div>
+                            <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-6 h-1 bg-blue-500 rounded"></div>
+                          </div>
+                        </div>
+                      </div>
+                      <h3 className="text-lg font-semibold text-white text-center mb-2">Water Bottle</h3>
+                      <p className="text-2xl font-bold text-[#4fd3da] text-center mb-3">$1.00</p>
+                      <p className="text-gray-400 text-center text-sm mb-4">Stock: 20</p>
+                      <button 
+                        className="w-full bg-[#4fd3da] hover:bg-[#3bc9d0] text-white font-semibold py-3 rounded-lg transition-all"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const product = products?.find(p => p.name === 'Water');
+                          if (product) addToCart(product, 1);
+                        }}
+                      >
+                        Add to Cart
+                      </button>
+                    </div>
+
+                    {/* Energy Drink */}
+                    <div className="bg-black border border-gray-600 rounded-xl p-6 hover:border-[#4fd3da] transition-all cursor-pointer"
+                         onClick={() => {
+                           const product = products?.find(p => p.name === 'Red Bull');
+                           if (product) setSelectedProduct(product);
+                         }}>
+                      <div className="flex justify-center mb-4">
+                        <div className="w-16 h-24 bg-gradient-to-b from-yellow-400 to-orange-500 rounded-lg flex items-center justify-center">
+                          <div className="w-12 h-20 bg-yellow-500 rounded-md relative overflow-hidden">
+                            <div className="absolute top-2 left-1/2 transform -translate-x-1/2 w-8 h-2 bg-yellow-300 rounded-full"></div>
+                            <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-6 h-1 bg-orange-600 rounded"></div>
+                          </div>
+                        </div>
+                      </div>
+                      <h3 className="text-lg font-semibold text-white text-center mb-2">Energy Drink</h3>
+                      <p className="text-2xl font-bold text-[#4fd3da] text-center mb-3">$2.50</p>
+                      <p className="text-gray-400 text-center text-sm mb-4">Stock: 8</p>
+                      <button 
+                        className="w-full bg-[#4fd3da] hover:bg-[#3bc9d0] text-white font-semibold py-3 rounded-lg transition-all"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const product = products?.find(p => p.name === 'Red Bull');
+                          if (product) addToCart(product, 1);
+                        }}
+                      >
+                        Add to Cart
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
 
               {cart.length > 0 && (
                 <Cart
@@ -263,36 +373,60 @@ export default function Home() {
       </main>
 
       {/* Bottom Status Bar */}
-      <footer className="bg-card px-6 py-3 border-t border-border">
-        <div className="flex items-center justify-between text-sm">
-          <div className="flex items-center space-x-4">
-            <div className="flex items-center space-x-2">
-              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-              <span className="text-muted-foreground">Online</span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <Thermometer className="text-muted-foreground" size={16} />
-              <span className="text-muted-foreground">Temperature: 18°C</span>
-            </div>
-          </div>
-          <div className="flex items-center space-x-4">
-            <Link href="/admin">
-              <button className="text-muted-foreground hover:text-primary transition-colors flex items-center">
-                <Store className="mr-1" size={16} />
-                Admin
-              </button>
-            </Link>
-            <button className="text-muted-foreground hover:text-primary transition-colors flex items-center">
-              <HelpCircle className="mr-1" size={16} />
-              Help
-            </button>
-            <button className="text-muted-foreground hover:text-destructive transition-colors flex items-center">
-              <AlertTriangle className="mr-1" size={16} />
-              Report Issue
-            </button>
-          </div>
+      <footer className="bg-[#16213e] px-6 py-3 border-t border-gray-700">
+        <div className="flex items-center justify-center">
+          <button 
+            className="text-[#4fd3da] hover:text-[#3bc9d0] transition-colors text-sm font-medium"
+            onClick={() => setShowAdminLogin(true)}
+          >
+            Admin Access
+          </button>
         </div>
       </footer>
+
+      {/* Admin Login Modal */}
+      <Dialog open={showAdminLogin} onOpenChange={setShowAdminLogin}>
+        <DialogContent className="bg-[#16213e] border border-gray-600 text-white max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-[#4fd3da] text-xl text-center">Admin Login</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-white mb-2">Username</label>
+              <input 
+                type="text" 
+                placeholder="Enter username"
+                className="w-full px-4 py-3 bg-black border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:border-[#4fd3da] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-white mb-2">Password</label>
+              <input 
+                type="password" 
+                placeholder="Enter password"
+                className="w-full px-4 py-3 bg-black border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:border-[#4fd3da] focus:outline-none"
+              />
+            </div>
+            <div className="flex space-x-3 pt-4">
+              <Button 
+                variant="outline" 
+                className="flex-1 bg-gray-600 border-gray-500 text-white hover:bg-gray-500"
+                onClick={() => setShowAdminLogin(false)}
+              >
+                Cancel
+              </Button>
+              <Link href="/admin" className="flex-1">
+                <Button 
+                  className="w-full bg-[#4fd3da] hover:bg-[#3bc9d0] text-white"
+                  onClick={() => setShowAdminLogin(false)}
+                >
+                  Login
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
