@@ -29,6 +29,8 @@ export default function Home() {
 
   const { data: products, isLoading } = useQuery<Product[]>({
     queryKey: ['/api/products'],
+    refetchInterval: 5000, // Refetch every 5 seconds for real-time updates
+    refetchOnWindowFocus: true, // Refetch when user returns to tab
   });
 
   const addToCart = (product: Product, quantity: number) => {
@@ -205,123 +207,13 @@ export default function Home() {
                     </div>
                   ))
                 ) : (
-                  <>
-                    {/* Coca Cola */}
-                    <div className="bg-black border border-gray-600 rounded-xl p-6 hover:border-[#4fd3da] transition-all cursor-pointer"
-                         onClick={() => {
-                           const product = products?.find(p => p.name === 'Coca Cola');
-                           if (product) setSelectedProduct(product);
-                         }}>
-                      <div className="flex justify-center mb-4">
-                        <div className="w-16 h-24 bg-gradient-to-b from-red-500 to-red-700 rounded-lg flex items-center justify-center">
-                          <div className="w-12 h-20 bg-red-600 rounded-md relative overflow-hidden">
-                            <div className="absolute top-2 left-1/2 transform -translate-x-1/2 w-8 h-2 bg-red-300 rounded-full"></div>
-                            <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-6 h-1 bg-red-800 rounded"></div>
-                          </div>
-                        </div>
-                      </div>
-                      <h3 className="text-lg font-semibold text-white text-center mb-2">Coca Cola</h3>
-                      <p className="text-2xl font-bold text-[#4fd3da] text-center mb-3">$1.50</p>
-                      <p className="text-gray-400 text-center text-sm mb-4">Stock: 15</p>
-                      <button 
-                        className="w-full bg-[#4fd3da] hover:bg-[#3bc9d0] text-white font-semibold py-3 rounded-lg transition-all"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const product = products?.find(p => p.name === 'Coca Cola');
-                          if (product) addToCart(product, 1);
-                        }}
-                      >
-                        Add to Cart
-                      </button>
-                    </div>
-
-                    {/* Pepsi */}
-                    <div className="bg-black border border-gray-600 rounded-xl p-6 hover:border-[#4fd3da] transition-all cursor-pointer"
-                         onClick={() => {
-                           const product = products?.find(p => p.name === 'Pepsi');
-                           if (product) setSelectedProduct(product);
-                         }}>
-                      <div className="flex justify-center mb-4">
-                        <div className="w-16 h-24 bg-gradient-to-b from-blue-500 to-blue-700 rounded-lg flex items-center justify-center">
-                          <div className="w-12 h-20 bg-blue-600 rounded-md relative overflow-hidden">
-                            <div className="absolute top-2 left-1/2 transform -translate-x-1/2 w-8 h-2 bg-blue-300 rounded-full"></div>
-                            <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-6 h-1 bg-blue-800 rounded"></div>
-                          </div>
-                        </div>
-                      </div>
-                      <h3 className="text-lg font-semibold text-white text-center mb-2">Pepsi</h3>
-                      <p className="text-2xl font-bold text-[#4fd3da] text-center mb-3">$1.50</p>
-                      <p className="text-gray-400 text-center text-sm mb-4">Stock: 12</p>
-                      <button 
-                        className="w-full bg-[#4fd3da] hover:bg-[#3bc9d0] text-white font-semibold py-3 rounded-lg transition-all"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const product = products?.find(p => p.name === 'Pepsi');
-                          if (product) addToCart(product, 1);
-                        }}
-                      >
-                        Add to Cart
-                      </button>
-                    </div>
-
-                    {/* Water Bottle */}
-                    <div className="bg-black border border-gray-600 rounded-xl p-6 hover:border-[#4fd3da] transition-all cursor-pointer"
-                         onClick={() => {
-                           const product = products?.find(p => p.name === 'Water');
-                           if (product) setSelectedProduct(product);
-                         }}>
-                      <div className="flex justify-center mb-4">
-                        <div className="w-16 h-24 bg-gradient-to-b from-blue-200 to-blue-400 rounded-lg flex items-center justify-center">
-                          <div className="w-12 h-20 bg-blue-300 rounded-md relative overflow-hidden">
-                            <div className="absolute top-2 left-1/2 transform -translate-x-1/2 w-8 h-2 bg-blue-100 rounded-full"></div>
-                            <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-6 h-1 bg-blue-500 rounded"></div>
-                          </div>
-                        </div>
-                      </div>
-                      <h3 className="text-lg font-semibold text-white text-center mb-2">Water Bottle</h3>
-                      <p className="text-2xl font-bold text-[#4fd3da] text-center mb-3">$1.00</p>
-                      <p className="text-gray-400 text-center text-sm mb-4">Stock: 20</p>
-                      <button 
-                        className="w-full bg-[#4fd3da] hover:bg-[#3bc9d0] text-white font-semibold py-3 rounded-lg transition-all"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const product = products?.find(p => p.name === 'Water');
-                          if (product) addToCart(product, 1);
-                        }}
-                      >
-                        Add to Cart
-                      </button>
-                    </div>
-
-                    {/* Energy Drink */}
-                    <div className="bg-black border border-gray-600 rounded-xl p-6 hover:border-[#4fd3da] transition-all cursor-pointer"
-                         onClick={() => {
-                           const product = products?.find(p => p.name === 'Red Bull');
-                           if (product) setSelectedProduct(product);
-                         }}>
-                      <div className="flex justify-center mb-4">
-                        <div className="w-16 h-24 bg-gradient-to-b from-yellow-400 to-orange-500 rounded-lg flex items-center justify-center">
-                          <div className="w-12 h-20 bg-yellow-500 rounded-md relative overflow-hidden">
-                            <div className="absolute top-2 left-1/2 transform -translate-x-1/2 w-8 h-2 bg-yellow-300 rounded-full"></div>
-                            <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-6 h-1 bg-orange-600 rounded"></div>
-                          </div>
-                        </div>
-                      </div>
-                      <h3 className="text-lg font-semibold text-white text-center mb-2">Energy Drink</h3>
-                      <p className="text-2xl font-bold text-[#4fd3da] text-center mb-3">$2.50</p>
-                      <p className="text-gray-400 text-center text-sm mb-4">Stock: 8</p>
-                      <button 
-                        className="w-full bg-[#4fd3da] hover:bg-[#3bc9d0] text-white font-semibold py-3 rounded-lg transition-all"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const product = products?.find(p => p.name === 'Red Bull');
-                          if (product) addToCart(product, 1);
-                        }}
-                      >
-                        Add to Cart
-                      </button>
-                    </div>
-                  </>
+                  products?.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      onSelect={setSelectedProduct}
+                    />
+                  )) || []
                 )}
               </div>
 
